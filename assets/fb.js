@@ -1,0 +1,56 @@
+/* TBS — Firebase yükleyici (modüler SDK, CDN) */
+const V = '10.12.2';
+const BASE = `https://www.gstatic.com/firebasejs/${V}`;
+let cache = null;
+
+export const ready = () => !!window.TBS_FIREBASE;
+
+export async function fb() {
+  if (!window.TBS_FIREBASE) return null;
+  if (cache) return cache;
+  const [appM, authM, fsM] = await Promise.all([
+    import(`${BASE}/firebase-app.js`),
+    import(`${BASE}/firebase-auth.js`),
+    import(`${BASE}/firebase-firestore.js`)
+  ]);
+  const app = appM.initializeApp(window.TBS_FIREBASE);
+  const auth = authM.getAuth(app);
+  try { auth.languageCode = 'tr'; } catch (e) {}
+  const db = fsM.getFirestore(app);
+  cache = { app, auth, db, A: authM, F: fsM };
+  return cache;
+}
+
+/* Türkçe hata mesajları */
+export function authError(e) {
+  const c = (e && e.code) || '';
+  const m = {
+    'auth/invalid-email': 'E-posta adresi geçersiz.',
+    'auth/missing-password': 'Şifreni yaz.',
+    'auth/weak-password': 'Şifre en az 6 karakter olmalı.',
+    'auth/email-already-in-use': 'Bu e-postayla zaten bir hesap var. “Giriş yap” sekmesini kullan.',
+    'auth/invalid-credential': 'E-posta ya da şifre hatalı.',
+    'auth/wrong-password': 'E-posta ya da şifre hatalı.',
+    'auth/user-not-found': 'Bu e-postayla kayıtlı hesap yok. “Kayıt ol” sekmesini kullan.',
+    'auth/too-many-requests': 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.',
+    'auth/popup-closed-by-user': 'Giriş penceresi kapatıldı.',
+    'auth/cancelled-popup-request': 'Giriş penceresi kapatıldı.',
+    'auth/popup-blocked': 'Tarayıcı giriş penceresini engelledi. Tekrar dene.',
+    'auth/network-request-failed': 'İnternet bağlantısı yok gibi görünüyor.',
+    'auth/unauthorized-domain': 'Bu alan adı Firebase’de yetkili değil (Authentication → Settings → Authorized domains).',
+    'auth/account-exists-with-different-credential': 'Bu e-posta başka bir giriş yöntemiyle kayıtlı. O yöntemle giriş yap.',
+    'permission-denied': 'Bu işlem için yetkin yok.'
+  };
+  return m[c] || ('Bir hata oluştu' + (c ? ` (${c})` : '') + '. Tekrar dene.');
+}
+
+export async function googleLogin(F) {
+  const { auth, A } = F;
+  const p = new A.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  try { return await A.signInWithPopup(auth, p); }
+  catch (e) {
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return A.signInWithRedirect(auth, p);
+    throw e;
+  }
+}

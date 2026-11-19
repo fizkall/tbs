@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yönetim — Türk Bilim Sevdalıları</title>
+<meta name="description" content="TBS başvuru yönetim paneli.">
+<link rel="canonical" href="https://tbs.vercel.app/yonetim">
+<meta name="theme-color" content="#121726">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Türk Bilim Sevdalıları">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Yönetim — Türk Bilim Sevdalıları">
+<meta property="og:description" content="TBS başvuru yönetim paneli.">
+<meta property="og:url" content="https://tbs.vercel.app/yonetim">
+<meta property="og:image" content="https://tbs.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Türk Bilim Sevdalıları — Bilimin ışığında düşünen ve üreten gençler">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Yönetim — Türk Bilim Sevdalıları">
+<meta name="twitter:description" content="TBS başvuru yönetim paneli.">
+<meta name="twitter:image" content="https://tbs.vercel.app/og-image.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+.map-card{background:#fff;margin-bottom:22px}
+.map-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--g2)}
+.map-head b{font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.map-head span{font-size:.82rem;color:var(--muted)}
+.map-btns{margin-left:auto;display:flex}
+.map-btns button{padding:8px 14px;font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;background:var(--g3)}
+.map-btns button:hover{background:var(--navy);color:#fff}
+#admMap{height:420px;background:#eef0f3;z-index:0}
+.map-n{display:grid!important;place-items:center;color:#fff;font-weight:900;font-size:.78rem;font-family:var(--font)}
+.leaflet-tooltip{font-family:var(--font)}
+@media(max-width:700px){#admMap{height:300px}}
+body.adm{background:var(--g2)}
+.adm-top{background:var(--navy);color:#fff}
+.adm-top .in{display:flex;justify-content:space-between;align-items:center;gap:16px;height:70px}
+.adm-top .logo{color:#fff}.adm-top .logo svg{color:#fff}
+.adm-top .who{display:flex;align-items:center;gap:16px;font-size:.85rem;color:rgba(255,255,255,.7)}
+.adm-top .who button{color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:underline}
+.adm-box{max-width:480px;margin:80px auto;background:#fff;padding:44px;position:relative}
+.adm-box::before{content:"";position:absolute;right:0;top:0;width:90px;height:6px;background:var(--red)}
+.adm-box h1{font-size:2rem;margin:.4rem 0 .8rem}.adm-box p{color:var(--muted);margin-bottom:20px}
+.adm-box .btn-slant{margin-left:12px}
+.adm-box .msg{color:var(--red-d);font-weight:700;font-size:.9rem;margin-top:14px}
+.adm-box code{background:var(--g3);padding:2px 6px;font-size:.85rem}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:34px 0 22px;background:var(--line)}
+.stats button{background:#fff;padding:20px 22px;text-align:left;transition:background .2s}
+.stats button:hover{background:var(--g3)}
+.stats b{display:block;font-size:2rem;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.stats span{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stats button[data-filter="yeni"] b{color:var(--red)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.filters input,.filters select{font:inherit;font-size:.92rem;padding:11px 14px;border:2px solid transparent;background:#fff;min-width:180px}
+.filters input{flex:1;min-width:220px}
+.filters input:focus,.filters select:focus{outline:0;border-color:var(--navy)}
+.filters .cnt{font-size:.8rem;font-weight:700;color:var(--muted);margin-left:auto}
+.filters .btn-line{border-color:var(--red)}
+.tbl-wrap{background:#fff;overflow-x:auto}
+table.list{width:100%;border-collapse:collapse;font-size:.9rem;min-width:860px}
+.list th{text-align:left;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:14px 16px;border-bottom:2px solid var(--g2)}
+.list td{padding:14px 16px;border-bottom:1px solid var(--g2);vertical-align:top}
+.list td small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.list tbody tr{cursor:pointer;transition:background .15s}
+.list tbody tr:hover,.list tbody tr:focus{background:var(--g3);outline:0}
+.list .empty{text-align:center;color:var(--muted);padding:50px;cursor:default}
+.pill{display:inline-block;padding:4px 10px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#ffe9ea;color:var(--red-d)}
+.pill[data-d=inceleniyor]{background:#fff4d6;color:#8a5a00}.pill[data-d=kabul]{background:#e3f6ea;color:#1d7a46}.pill[data-d=red]{background:#eef0f3;color:var(--muted)}
+#drawer{position:fixed;inset:0;z-index:100}
+#drawer[hidden]{display:none}
+#drawer .shade{position:absolute;inset:0;background:rgba(13,16,24,.55)}
+#drawer .dr{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:#fff;display:flex;flex-direction:column;animation:drIn .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes drIn{from{transform:translateX(40px);opacity:0}}
+body.drawer-open{overflow:hidden}
+.dr-head{padding:26px 30px;background:var(--navy);color:#fff;position:relative}
+.dr-head h2{font-size:1.8rem;margin:.3rem 0 .5rem}
+.dr-head a{color:rgba(255,255,255,.8);font-size:.9rem;margin-right:18px;text-decoration:underline}
+.dr-head .x{position:absolute;top:18px;right:18px;width:44px;height:44px;display:grid;place-items:center;background:var(--red);color:#fff}
+.dr-body{flex:1;overflow-y:auto;padding:26px 30px 40px}
+.dr-ctl{display:grid;grid-template-columns:1fr;gap:12px;padding:20px;background:var(--g3);margin-bottom:22px}
+.dr-ctl label{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.dr-ctl select,.dr-ctl textarea{font:inherit;padding:10px 12px;border:2px solid var(--line);background:#fff;width:100%}
+.dr-ctl textarea{min-height:70px;resize:vertical}
+.dr-ctl .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dr-ctl .sbtn{padding:10px 18px;background:var(--navy);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+.dr-ctl .del{margin-left:auto;color:var(--red-d);font-weight:800;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline}
+#dMeta{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;margin-bottom:10px}
+#dMeta div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--g2);font-size:.85rem}
+#dMeta dt{color:var(--muted)}#dMeta dd{font-weight:700;text-align:right}
+#dAnswers h4{font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin:28px 0 6px}
+.qa{padding:12px 0;border-bottom:1px solid var(--g2)}
+.qa dt{font-size:.82rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.qa dd{font-size:.95rem;line-height:1.55}
+.qa ul{padding-left:1.1rem}.qa .na{color:var(--line)}
+#confirm{position:fixed;inset:0;z-index:120;background:rgba(13,16,24,.6);display:grid;place-items:center;padding:20px}
+#confirm[hidden]{display:none}
+#confirm .cbox{background:#fff;max-width:440px;padding:32px;border-top:6px solid var(--red)}
+#confirm h3{font-size:1.4rem;margin-bottom:10px}#confirm p{color:var(--muted);font-size:.92rem;margin-bottom:16px}
+#confirm input{width:100%;font:inherit;padding:12px;border:2px solid var(--line);margin-bottom:16px}
+#confirm .row{display:flex;gap:12px;justify-content:flex-end}
+#confirm .row button{padding:12px 18px;font-weight:800;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+#cOk{background:var(--red);color:#fff}
+#admToast{position:fixed;z-index:130;left:50%;bottom:26px;transform:translate(-50%,150%);visibility:hidden;background:var(--navy);color:#fff;padding:13px 20px;font-weight:700;font-size:.88rem;transition:transform .3s}
+#admToast.show{transform:translate(-50%,0);visibility:visible}
+@media(max-width:800px){.stats{grid-template-columns:repeat(3,1fr)}#dMeta{grid-template-columns:1fr}.dr-head,.dr-body{padding-left:20px;padding-right:20px}.adm-box{margin:40px 16px;padding:30px 22px}}
+</style>
+<script>window.TBS_Q = [{"step": "Kişisel bilgiler", "id": "6109643", "title": "Adınız ve Soy Adınız?"}, {"step": "Kişisel bilgiler", "id": "702838644", "title": "Yaşınız?"}, {"step": "Kişisel bilgiler", "id": "1962674173", "title": "Telefon Numaranız (+90 … … .. .. Şeklinde Yazınız.)"}, {"step": "Kişisel bilgiler", "id": "919107915", "title": "Yaşadığınız il"}, {"step": "Eğitim", "id": "645425596", "title": "Öğrenim durumunuz?"}, {"step": "Eğitim", "id": "733483787", "title": "Okulunuz / Üniversiteniz"}, {"step": "Eğitim", "id": "1754120364", "title": "Alanınız / Bölümünüz"}, {"step": "Eğitim", "id": "96845171", "title": "Bildiğiniz yabancı diller nelerdir?"}, {"step": "Yetkinlikler ve ilgi alanları", "id": "204001586", "title": "Sahip olduğunuz veya geliştirdiğiniz yetkinlikler nelerdir?"}, {"step": "Yetkinlikler ve ilgi alanları", "id": "1708731560", "title": "Kullanabildiğiniz dijital program veya araçlar nelerdir?"}, {"step": "Yetkinlikler ve ilgi alanları", "id": "334356818", "title": "Hangi alanlarla ilgileniyorsunuz? (Bilim, Teknoloji, Yapay zekâ, Eğitim, Felsefe, Tarih, Sosyal bilimler, Sanat ve kültür, Edebiyat, Hukuk, İnsan hakları, Demokrasi, Sosyal adalet, Gençlik çalışmaları, Çevre ve iklim, Kent çalışmaları, Uluslararası ilişkiler, Medya ve iletişim, Girişimcilik, Toplumsal araştırmalar seçeneklerinden kullanabilirsiniz.)"}, {"step": "Yetkinlikler ve ilgi alanları", "id": "1229817940", "title": "Özellikle ilgilendiğiniz alanları ve nedenlerini kısaca anlatır mısınız?"}, {"step": "TBS ve motivasyon", "id": "1273525935", "title": "TBS’yi daha önce biliyor muydunuz?"}, {"step": "TBS ve motivasyon", "id": "954701098", "title": "TBS’yi nereden duydunuz?"}, {"step": "TBS ve motivasyon", "id": "1314777958", "title": "TBS’ye katılma motivasyonunuz nedir?"}, {"step": "TBS ve motivasyon", "id": "601615090", "title": "TBS içerisinde ne tür çalışmalar görmek veya geliştirmek isterdiniz?"}, {"step": "Demokrasi ve katılım", "id": "307095801", "title": "Sizce demokratik bir topluluk işleyişinde hangi unsurlar bulunmalıdır?"}, {"step": "Demokrasi ve katılım", "id": "1985813881", "title": "Farklı görüşlere sahip kişilerle aynı ekip içerisinde çalışmanız gerektiğinde nasıl bir yaklaşım sergilersiniz?"}, {"step": "Demokrasi ve katılım", "id": "2124079149", "title": "Bir topluluk içerisinde alınan bir karara katılmadığınızda nasıl hareket edersiniz?"}, {"step": "Demokrasi ve katılım", "id": "171450192", "title": "İnsan hakları konusunda kendinizi nasıl değerlendiriyorsunuz?"}, {"step": "Demokrasi ve katılım", "id": "404222799", "title": "Demokratik katılım hakkında daha önce bir eğitim, etkinlik, proje veya çalışma içerisinde yer aldınız mı?"}, {"step": "Demokrasi ve katılım", "id": "595741132", "title": "Kent konseyleri hakkında bilginiz var mı?"}, {"step": "Demokrasi ve katılım", "id": "1873733374", "title": "İstanbul Kent Konseyi ve Gençlik Meclis ile alakanız var mı, katılımınız var mı? (Bu soru, İstanbulda yaşayan üyelerimiz içindir.)"}, {"step": "Demokrasi ve katılım", "id": "1235834776", "title": "Daha önce bir kent konseyi, gençlik meclisi, öğrenci konseyi veya benzeri katılımcı bir yapıda görev aldınız mı?"}, {"step": "Görev ve deneyim", "id": "1920256402", "title": "TBS içerisinde aktif olarak görev almak ister misiniz?"}, {"step": "Görev ve deneyim", "id": "1390310078", "title": "Üyesi olduğunuz topluluk, dernek, vakıf vb. var mı?"}, {"step": "Görev ve deneyim", "id": "319432584", "title": "Hangi çalışma alanlarında görev almak istersiniz?"}, {"step": "Görev ve deneyim", "id": "337261970", "title": "Görev almak istediğiniz alanlarda sahip olduğunuz deneyimleri kısaca anlatınız."}, {"step": "Görev ve deneyim", "id": "1712140702", "title": "Daha önce herhangi bir öğrenci topluluğu, gençlik kuruluşu, gönüllülük projesi veya sosyal sorumluluk çalışmasında görev aldınız mı?"}, {"step": "Görev ve deneyim", "id": "655420197", "title": "Farklı kimliklere, düşüncelere, yaşam biçimlerine veya kişisel özelliklere sahip kişilerle aynı ekip içerisinde çalışırken hangi ilkeleri önemli bulursunuz?"}, {"step": "Topluluk ilkeleri ve onaylar", "id": "1932735223", "title": "TBS topluluk ilkelerini kabul ediyor musunuz?"}];</script>
+</head>
+<body class="adm">
+<a class="skip" href="#main">İçeriğe geç</a>
+
+
+<header class="adm-top"><div class="wrap in">
+ <a href="/" class="logo" aria-label="Ana sayfa"><svg viewBox="0 0 120 100" aria-hidden="true"><defs><mask id="lgm"><rect width="120" height="100" fill="#fff"/><circle cx="58" cy="46" r="42" fill="#000"/></mask></defs><circle cx="49" cy="50" r="46" fill="#e3242b" mask="url(#lgm)"/><g fill="none" stroke="currentColor" stroke-width="3.4"><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(22 76 50)"/><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(-24 76 50)"/><ellipse cx="76" cy="50" rx="36" ry="10.5" transform="rotate(78 76 50)"/></g><g fill="currentColor"><circle cx="44" cy="37" r="4.4"/><circle cx="108" cy="37" r="4.4"/><circle cx="82" cy="85" r="4.4"/></g><path fill="#e3242b" d="M76 39.5l2.7 7.8h8.2l-6.6 4.8 2.5 7.9-6.8-4.9-6.8 4.9 2.5-7.9-6.6-4.8h8.2z"/></svg><span>Türk Bilim<br>Sevdalıları</span></a>
+ <div class="who" id="admWho"><span class="admEmail"></span><button type="button" class="js-out">Çıkış</button></div>
+</div></header>
+<main id="main" class="wrap">
+ <div class="adm-box" id="admLoading" role="status"><div class="ld-bar" style="margin:0 auto"><i></i></div></div>
+ <div class="adm-box" id="admNoConfig" hidden><span class="eyebrow">Kurulum</span><h1>Firebase ayarı eksik<span class="dot">.</span></h1><p><code>assets/firebase-config.js</code> dosyasına projenin <code>firebaseConfig</code> bilgisini ekle.</p></div>
+ <div class="adm-box" id="admLogin" hidden>
+  <span class="eyebrow">Yönetim</span><h1>Yönetici girişi<span class="dot">.</span></h1><p>Başvuruları görmek için yetkili hesabınla giriş yap.</p>
+  <button type="button" class="g-btn" id="lGoogle" style="width:100%;height:52px;border:2px solid var(--line);background:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px">Google ile giriş yap</button>
+  <form id="lForm" style="margin-top:22px" novalidate>
+   <div class="field"><label for="lMail">E-posta</label><input id="lMail" type="email" autocomplete="username"></div>
+   <div class="field"><label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password"></div>
+   <button type="submit" class="btn-slant navy">Giriş Yap</button> <button type="button" id="lForgot" style="margin-left:18px;text-decoration:underline;font-weight:700;font-size:.85rem;color:var(--muted)">Şifremi unuttum</button>
+  </form>
+  <p class="msg" id="lMsg" role="alert"></p>
+ </div>
+ <div class="adm-box" id="admDenied" hidden><span class="eyebrow">Yetki yok</span><h1>Bu hesap yönetici değil<span class="dot">.</span></h1><p id="deniedWhy"><b class="admEmail"></b> hesabının paneli görme yetkisi yok. Yetki için ana yetkililere başvur.</p><button type="button" class="btn-slant navy js-out">Farklı hesapla giriş</button></div>
+ <section id="admApp" hidden style="padding:30px 0 80px">
+  <span class="eyebrow">Yönetim paneli</span><h1 style="font-size:clamp(2rem,4vw,3rem);margin-top:.4rem">Başvurular<span class="dot">.</span></h1>
+  <div class="stats">
+   <button type="button" data-filter=""><b data-stat="all">0</b><span>Toplam</span></button>
+   <button type="button" data-filter="yeni"><b data-stat="yeni">0</b><span>Yeni</span></button>
+   <button type="button" data-filter="inceleniyor"><b data-stat="inceleniyor">0</b><span>İnceleniyor</span></button>
+   <button type="button" data-filter="kabul"><b data-stat="kabul">0</b><span>Kabul</span></button>
+   <button type="button" data-filter="red"><b data-stat="red">0</b><span>Red</span></button>
+  </div>
+  <div class="map-card">
+   <div class="map-head"><b>Başvuru haritası</b><span id="mapInfo"></span><div class="map-btns"><button type="button" id="mapTr">Türkiye</button><button type="button" id="mapWorld">Dünya</button></div></div>
+   <div id="admMap" role="region" aria-label="Başvuruların şehirlere göre dağılımı"></div>
+  </div>
+  <div class="filters">
+   <input id="fSearch" type="search" placeholder="Ad, e-posta, telefon, il, okul ara…" aria-label="Ara">
+   <select id="fDurum" aria-label="Durum"><option value="">Tüm durumlar</option><option value="yeni">Yeni</option><option value="inceleniyor">İnceleniyor</option><option value="kabul">Kabul</option><option value="red">Red</option></select>
+   <select id="fArea" aria-label="Çalışma alanı"><option value="">Tüm alanlar</option></select>
+   <span class="cnt" id="fCount"></span>
+   <button type="button" class="btn-line" id="csvBtn">CSV indir ↓</button>
+  </div>
+  <div class="tbl-wrap"><table class="list"><thead><tr><th>Ad / e-posta</th><th>Yaş</th><th>İl</th><th>Öğrenim</th><th>Çalışma alanı</th><th>Durum</th><th>Tarih</th></tr></thead><tbody id="admList"><tr><td colspan="7" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+ </section>
+</main>
+<div id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dName">
+ <div class="shade js-close"></div>
+ <div class="dr">
+  <div class="dr-head"><span class="eyebrow">Başvuru</span><h2 id="dName"></h2><a id="dMail"></a><a id="dTel"></a><button type="button" class="x js-close" aria-label="Kapat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="dr-body">
+   <div class="dr-ctl">
+    <label for="dDurum">Durum</label>
+    <select id="dDurum"><option value="yeni">Yeni</option><option value="inceleniyor">İnceleniyor</option><option value="kabul">Kabul</option><option value="red">Red</option></select>
+    <label for="dNot">Yönetici notu (yalnızca yöneticiler görür)</label>
+    <textarea id="dNot" maxlength="2000"></textarea>
+    <div class="row"><button type="button" class="sbtn" id="dSaveNot">Notu kaydet</button><button type="button" class="del" id="dDelete">Başvuruyu sil</button></div>
+   </div>
+   <dl id="dMeta"></dl>
+   <dl id="dAnswers"></dl>
+  </div>
+ </div>
+</div>
+<div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
+<div id="admToast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="/assets/iller.js"></script>
+<script src="/assets/firebase-config.js"></script>
+<script type="module" src="/assets/yonetim.js"></script>
+</body></html>

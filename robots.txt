@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /tesekkurler
 Disallow: /404
+Disallow: /yonetim
 
 Sitemap: https://tbs.vercel.app/sitemap.xml

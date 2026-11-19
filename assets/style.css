@@ -236,8 +236,8 @@ section{position:relative;padding:130px 0}
 #cookie .ck-no:hover{border-color:#fff}
 
 /* ---------- Toast ---------- */
-#toast{position:fixed;z-index:95;left:50%;bottom:30px;transform:translate(-50%,150%);background:var(--navy);color:#fff;padding:14px 22px;font-weight:700;font-size:.88rem;transition:transform .35s}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;z-index:95;left:50%;bottom:30px;transform:translate(-50%,150%);visibility:hidden;background:var(--navy);color:#fff;padding:14px 22px;font-weight:700;font-size:.88rem;transition:transform .35s}
+#toast.show{transform:translate(-50%,0);visibility:visible}
 
 /* ---------- Simple pages (legal / 404 / thanks) ---------- */
 .page-hero{background:var(--g1);padding:170px 0 80px;position:relative;overflow:hidden}
@@ -339,3 +339,15 @@ section{position:relative;padding:130px 0}
 .join-cta .ticks li::before{content:"";position:absolute;left:4px;top:15px;width:10px;height:10px;background:var(--red);transform:rotate(45deg)}
 .join-cta .btn-slant{margin-left:12px}
 .join-cta .alt-link a{color:var(--text)}
+
+/* ---------- Footer: dijital çözüm ortağı ---------- */
+.foot-partner{padding-top:34px}
+.fp-label{font-weight:800;font-size:.95rem;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.fp-label span{margin:0 14px;color:rgba(255,255,255,.25);font-weight:400}
+.fp-link{display:inline-flex;align-items:center;gap:16px;margin-top:22px;font-weight:800;font-size:1rem;letter-spacing:.26em;color:#fff;transition:color .2s}
+.fp-link .bm-ic{display:grid;place-items:center;width:46px;height:46px;background:#000;border-radius:6px;transition:transform .2s}
+.fp-link .bm-ic svg{width:32px;height:32px}
+.fp-link:hover{color:var(--red)}
+.fp-link:hover .bm-ic{transform:scale(1.06)}
+.fp-copy{margin-top:22px;font-size:.98rem;color:rgba(255,255,255,.62)}
+@media(max-width:600px){.fp-label{font-size:.8rem;letter-spacing:.18em}.fp-link{font-size:.9rem;letter-spacing:.2em}}

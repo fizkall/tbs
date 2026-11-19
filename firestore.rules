@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Türk Bilim Sevdalıları — Firestore güvenlik kuralları
+// Firebase Console → Firestore Database → Kurallar sekmesine yapıştırıp "Yayınla"ya bas.
+//
+// Koleksiyonlar
+//   basvurular/{uid}     → her kullanıcının tek başvurusu (belge kimliği = Firebase uid)
+//   yoneticiler/{email}  → yönetici listesi (belge kimliği = yöneticinin e-postası, içerik boş olabilir)
+//                          Bu koleksiyona yalnızca Firebase Console'dan eklenir.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    // Ana yetkililer (e-postalar küçük harfle). Yeni yönetici eklemek için:
+    // ya bu listeye ekle ya da Firestore'da yoneticiler/{e-posta} belgesi oluştur.
+    function isAdmin() {
+      return verified() && (
+        request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com'] ||
+        exists(/databases/$(database)/documents/yoneticiler/$(request.auth.token.email))
+      );
+    }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    function validNew(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid','eposta','ad','yas','telefon','il','ogrenim','okul','bolum',
+                               'calismaAlani','fotoIzni','yanitlar','durum','olusturuldu',
+                               'silinecek','kaynak','surum'])
+        && d.uid == uid
+        && d.eposta == request.auth.token.email
+        && str(d.ad, 3, 120)
+        && d.yas is int && d.yas >= 10 && d.yas <= 99
+        && str(d.telefon, 10, 30)
+        && str(d.il, 2, 60)
+        && str(d.ogrenim, 1, 200)
+        && str(d.okul, 1, 200)
+        && str(d.bolum, 1, 200)
+        && str(d.calismaAlani, 1, 300)
+        && d.fotoIzni is bool
+        && d.yanitlar is map && d.yanitlar.size() <= 40
+        && d.durum == 'yeni'
+        && d.olusturuldu == request.time
+        // KVKK: veriler 1 yıl saklanır → TTL politikası "silinecek" alanına göre siler
+        && d.silinecek is timestamp
+        && d.silinecek > request.time + duration.value(360, 'd')
+        && d.silinecek < request.time + duration.value(370, 'd')
+        && d.kaynak == 'web'
+        && d.surum is int;
+    }
+
+    match /basvurular/{uid} {
+      // Başvuru: giriş yapmış ve e-postası doğrulanmış kullanıcı, yalnızca kendi uid'siyle, bir kez
+      allow create: if verified() && request.auth.uid == uid && validNew(uid);
+      // Kullanıcı kendi başvurusunun durumunu görebilir; yöneticiler hepsini
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      // Yalnızca yöneticiler; sadece durum / not / güncelleme zamanı değişebilir
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum','not','guncellendi'])
+        && request.resource.data.durum in ['yeni','inceleniyor','kabul','red']
+        && (!('not' in request.resource.data) || str(request.resource.data.not, 0, 2000))
+        && request.resource.data.guncellendi == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /yoneticiler/{email} {
+      allow get: if signedIn() && request.auth.token.email == email;
+      allow list, write: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

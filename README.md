@@ -7,6 +7,8 @@ Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. B
 |---|---|
 | `index.html` | Ana sayfa (hero, hakkımızda, amaçlar, çalışma alanları, faaliyetler, partnerler, katıl, iletişim) |
 | `basvuru.html` | 7 adımlı üyelik başvuru formu — yanıtları doğrudan TBS'nin Google Form'una gönderir |
+| `yonetim.html` | Yönetici paneli: canlı başvuru listesi, harita, durum/not, CSV, silme (`/yonetim`, arama motorlarına kapalı) |
+| `firestore.rules` | Firestore güvenlik kuralları |
 | `kvkk.html` | TBS KVKK Aydınlatma ve Faaliyet Bilgilendirme Metni (resmi metin, sürüm 1.0) |
 | `404.html` | Özel 404 sayfası (Vercel otomatik kullanır) |
 | `tesekkurler.html` | Form gönderimi sonrası teşekkür sayfası |
@@ -21,7 +23,13 @@ Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. B
 ## Kurulumdan sonra yapılacaklar
 1. **Domain:** Site adresi şu an `https://tbs.vercel.app` olarak yazılı (canonical, og:url, sitemap, robots). Gerçek domain belli olunca:
    `grep -rl "https://tbs.vercel.app" . | xargs sed -i "s#https://tbs.vercel.app#https://YENI-DOMAIN#g"`
-2. **Başvuru formu:** `/basvuru` sayfası yanıtları Google Form'un `formResponse` adresine gönderir; yanıtlar mevcut Google Form / Sheets'e düşer. Google Form'da soru eklenir, silinir ya da seçenek metni değişirse sitedeki `entry.*` kimlikleri ve seçenekler de güncellenmelidir (seçenek metinleri birebir aynı olmalı).
+2. **Firebase kurulumu:**
+   - `assets/firebase-config.js` → `window.TBS_FIREBASE = null` yerine Firebase web uygulamasının `firebaseConfig` nesnesini yapıştır. Bu dosya boşken başvuru sayfası Google Form'a yönlendirir.
+   - Firestore → **Kurallar**: `firestore.rules` içeriğini yapıştırıp yayınla.
+   - Firestore → **TTL**: koleksiyon grubu `basvurular`, alan `silinecek` olan bir TTL politikası oluştur (KVKK: 1 yıl sonra otomatik silme).
+   - Authentication → **Settings → Authorized domains**: sitenin alan adını ekle (ör. `tbs.vercel.app` ve gerçek domain).
+   - Ana yetkililer `firestore.rules` içindeki listede: `bo360636@gmail.com`, `fizkall34en@gmail.com`. Yeni yönetici: listeye ekle ya da Firestore'da `yoneticiler/{e-posta}` belgesi oluştur.
+   - Başvurular varsayılan olarak Google Form'a da yedeklenir (`TBS_GFORM_MIRROR`). Google Form'da soru/seçenek değişirse `entry.*` kimlikleri güncellenmelidir.
 3. **Analytics:** Vercel panelinde proje → *Analytics* → *Enable*. Script, ziyaretçi çerez bildirimini kabul ettiğinde yüklenir.
 
 Dijital çözüm ortağı: [BumperMedia](https://bumperapi.online)

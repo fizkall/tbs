@@ -1,0 +1,185 @@
+/* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
+import { fb, ready, authError, googleLogin } from './fb.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const Q = window.TBS_Q || [];
+const DURUM = { yeni: 'Yeni', inceleniyor: 'İnceleniyor', kabul: 'Kabul', red: 'Red' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; };
+const fmtD = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString('tr-TR') : '—'; };
+const views = ['admLoading', 'admNoConfig', 'admLogin', 'admDenied', 'admApp'];
+const view = v => views.forEach(k => { const el = $('#' + k); if (el) el.hidden = k !== v; });
+const toast = t => { const el = $('#admToast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400); };
+
+let F, unsub = null, rows = [], openId = null;
+
+async function boot() {
+  if (!ready()) return view('admNoConfig');
+  view('admLoading');
+  try { F = await fb(); } catch (e) { $('#admNoConfig p').textContent = 'Firebase yüklenemedi. Bağlantını kontrol et.'; return view('admNoConfig'); }
+  try { await F.A.getRedirectResult(F.auth); } catch (e) { $('#lMsg').textContent = authError(e); }
+  F.A.onAuthStateChanged(F.auth, async u => {
+    if (unsub) { unsub(); unsub = null; }
+    if (!u) return view('admLogin');
+    $$('.admEmail').forEach(e => e.textContent = u.email);
+    const pw = u.providerData.some(p => p.providerId === 'password');
+    if (pw && !u.emailVerified) { $('#deniedWhy').textContent = 'E-posta adresin doğrulanmamış. Google ile giriş yap ya da e-postandaki doğrulama bağlantısına tıkla.'; return view('admDenied'); }
+    view('admApp'); listen();
+  });
+}
+
+/* ---------- giriş ---------- */
+$('#lGoogle').addEventListener('click', async () => { $('#lMsg').textContent = ''; try { await googleLogin(F); } catch (e) { $('#lMsg').textContent = authError(e); } });
+$('#lForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#lMsg').textContent = '';
+  try { await F.A.signInWithEmailAndPassword(F.auth, $('#lMail').value.trim(), $('#lPass').value); }
+  catch (err) { $('#lMsg').textContent = authError(err); }
+});
+$('#lForgot').addEventListener('click', async () => {
+  const m = $('#lMail').value.trim(); if (!m) { $('#lMsg').textContent = 'Önce e-posta adresini yaz.'; return; }
+  try { await F.A.sendPasswordResetEmail(F.auth, m); $('#lMsg').textContent = 'Şifre sıfırlama bağlantısı gönderildi.'; } catch (e) { $('#lMsg').textContent = authError(e); }
+});
+$$('.js-out').forEach(b => b.addEventListener('click', () => F.A.signOut(F.auth)));
+
+/* ---------- canlı liste ---------- */
+function listen() {
+  const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
+  unsub = F.F.onSnapshot(q, snap => {
+    rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    fillAreas(); render();
+    if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
+  }, err => {
+    if (err && err.code === 'permission-denied') { unsub && unsub(); unsub = null; return view('admDenied'); }
+    $('#admList').innerHTML = `<tr><td colspan="7" class="empty">Liste yüklenemedi: ${esc(authError(err))}</td></tr>`;
+  });
+  initMap();
+}
+function fillAreas() {
+  const sel = $('#fArea'), cur = sel.value;
+  const set = [...new Set(rows.map(r => r.calismaAlani).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+  sel.innerHTML = '<option value="">Tüm alanlar</option>' + set.map(a => `<option${a === cur ? ' selected' : ''}>${esc(a)}</option>`).join('');
+}
+function filtered() {
+  const t = $('#fSearch').value.trim().toLocaleLowerCase('tr'), d = $('#fDurum').value, a = $('#fArea').value;
+  return rows.filter(r => (!d || (r.durum || 'yeni') === d) && (!a || r.calismaAlani === a) &&
+    (!t || [r.ad, r.eposta, r.telefon, r.il, r.okul, r.bolum].join(' ').toLocaleLowerCase('tr').includes(t)));
+}
+function render() {
+  const c = { all: rows.length, yeni: 0, inceleniyor: 0, kabul: 0, red: 0 };
+  rows.forEach(r => c[r.durum || 'yeni']++);
+  Object.entries(c).forEach(([k, v]) => { const el = $(`[data-stat="${k}"]`); if (el) el.textContent = v; });
+  const list = filtered();
+  $('#fCount').textContent = `${list.length} kayıt`;
+  drawMap();
+  $('#admList').innerHTML = list.length ? list.map(r => `
+    <tr data-id="${esc(r.id)}" tabindex="0">
+      <td><b>${esc(r.ad)}</b><small>${esc(r.eposta)}</small></td>
+      <td>${esc(r.yas || '')}</td>
+      <td>${esc(r.il)}</td>
+      <td>${esc(r.ogrenim)}<small>${esc(r.okul)}</small></td>
+      <td>${esc(r.calismaAlani)}</td>
+      <td><span class="pill" data-d="${esc(r.durum || 'yeni')}">${DURUM[r.durum || 'yeni']}</span></td>
+      <td>${fmt(r.olusturuldu)}</td>
+    </tr>`).join('') : `<tr><td colspan="7" class="empty">${rows.length ? 'Filtreye uyan başvuru yok.' : 'Henüz başvuru yok.'}</td></tr>`;
+}
+/* ---------- harita ---------- */
+let map = null, layer = null;
+const norm = t => String(t || '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ').replace(/^(il|şehir)\s*:\s*/, '');
+const where = il => {
+  const Y = window.TBS_YERLER || {}, n = norm(il);
+  if (Y[n]) return [n, Y[n]];
+  const first = n.split(/[\s,/-]+/)[0];
+  if (Y[first]) return [first, Y[first]];
+  const k = Object.keys(Y).find(k => n.includes(k));
+  return k ? [k, Y[k]] : null;
+};
+function initMap() {
+  if (map || !window.L) return;
+  map = L.map('admMap', { worldCopyJump: true, scrollWheelZoom: false, minZoom: 2 }).setView([39, 35], 5);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap katkıcıları &copy; CARTO', subdomains: 'abcd', maxZoom: 18 }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  map.on('click', () => map.scrollWheelZoom.enable());
+  $('#mapWorld').addEventListener('click', () => map.setView([30, 20], 2));
+  $('#mapTr').addEventListener('click', () => map.setView([39, 35], 5));
+  drawMap();
+}
+function drawMap() {
+  if (!map) return;
+  layer.clearLayers();
+  const g = {}, miss = [];
+  filtered().forEach(r => { const w = where(r.il); if (!w) { if (r.il) miss.push(r.il); return; } (g[w[0]] = g[w[0]] || { ll: w[1], n: 0, names: [], label: r.il }).n++; g[w[0]].names.push(r.ad); });
+  const max = Math.max(1, ...Object.values(g).map(x => x.n));
+  Object.entries(g).forEach(([k, x]) => {
+    const rad = 7 + 18 * Math.sqrt(x.n / max);
+    const m = L.circleMarker(x.ll, { radius: rad, color: '#c01a20', weight: 2, fillColor: '#e3242b', fillOpacity: .55 }).addTo(layer);
+    m.bindTooltip(`<b>${esc(x.label)}</b> · ${x.n} başvuru`, { direction: 'top' });
+    m.on('click', () => { $('#fSearch').value = x.label; render(); document.querySelector('.tbl-wrap').scrollIntoView({ behavior: 'smooth' }); });
+    if (x.n > 1) L.marker(x.ll, { icon: L.divIcon({ className: 'map-n', html: x.n, iconSize: [24, 24] }), interactive: false }).addTo(layer);
+  });
+  $('#mapInfo').textContent = `${Object.keys(g).length} konum` + (miss.length ? ` · konumu bulunamayan ${miss.length} kayıt (${[...new Set(miss)].slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''})` : '');
+}
+['#fSearch', '#fDurum', '#fArea'].forEach(s => $(s).addEventListener('input', render));
+$$('[data-filter]').forEach(b => b.addEventListener('click', () => { $('#fDurum').value = b.dataset.filter; render(); }));
+$('#admList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) openDetail(tr.dataset.id); });
+$('#admList').addEventListener('keydown', e => { if (e.key === 'Enter') { const tr = e.target.closest('tr[data-id]'); if (tr) openDetail(tr.dataset.id); } });
+
+/* ---------- detay ---------- */
+function answerHtml(v) {
+  if (Array.isArray(v)) return '<ul>' + v.map(x => `<li>${esc(x.replace(/^\* /, ''))}</li>`).join('') + '</ul>';
+  return esc(v).replace(/\n/g, '<br>');
+}
+function openDetail(id, keepScroll) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  openId = id;
+  const p = $('#drawer');
+  $('#dName').textContent = r.ad || '—';
+  $('#dMail').textContent = r.eposta; $('#dMail').href = 'mailto:' + r.eposta;
+  $('#dTel').textContent = r.telefon || '—'; $('#dTel').href = 'tel:' + (r.telefon || '').replace(/\s/g, '');
+  $('#dDurum').value = r.durum || 'yeni';
+  if (document.activeElement !== $('#dNot')) $('#dNot').value = r.not || '';
+  $('#dMeta').innerHTML = `<div><dt>Başvuru</dt><dd>${fmt(r.olusturuldu)}</dd></div><div><dt>Güncelleme</dt><dd>${fmt(r.guncellendi)}</dd></div><div><dt>Otomatik silinme</dt><dd>${fmtD(r.silinecek)}</dd></div><div><dt>Fotoğraf/video izni</dt><dd>${r.fotoIzni ? 'Var' : 'Yok'}</dd></div>`;
+  const y = r.yanitlar || {};
+  let html = '', lastStep = null;
+  Q.forEach(q => {
+    if (q.step !== lastStep) { html += `<h4>${esc(q.step)}</h4>`; lastStep = q.step; }
+    const v = y[q.id];
+    html += `<div class="qa"><dt>${esc(q.title)}</dt><dd>${v == null || v === '' ? '<span class="na">—</span>' : answerHtml(v)}</dd></div>`;
+  });
+  $('#dAnswers').innerHTML = html;
+  p.hidden = false; document.body.classList.add('drawer-open');
+  if (!keepScroll) $('#drawer .dr-body').scrollTop = 0;
+}
+function closeDetail() { openId = null; $('#drawer').hidden = true; document.body.classList.remove('drawer-open'); }
+$$('.js-close').forEach(b => b.addEventListener('click', closeDetail));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#drawer').hidden) closeDetail(); });
+
+async function update(fields, ok) {
+  try { await F.F.updateDoc(F.F.doc(F.db, 'basvurular', openId), { ...fields, guncellendi: F.F.serverTimestamp() }); toast(ok); }
+  catch (e) { toast(authError(e)); }
+}
+$('#dDurum').addEventListener('change', e => update({ durum: e.target.value }, 'Durum güncellendi'));
+$('#dSaveNot').addEventListener('click', () => update({ not: $('#dNot').value.slice(0, 2000) }, 'Not kaydedildi'));
+
+/* silme (KVKK silme talebi) — sayfa içi onay */
+$('#dDelete').addEventListener('click', () => { $('#confirm').hidden = false; $('#cName').textContent = $('#dName').textContent; $('#cInput').value = ''; $('#cInput').focus(); });
+$('#cCancel').addEventListener('click', () => $('#confirm').hidden = true);
+$('#cOk').addEventListener('click', async () => {
+  if ($('#cInput').value.trim().toLocaleUpperCase('tr') !== 'SİL') { $('#cInput').focus(); return; }
+  try { await F.F.deleteDoc(F.F.doc(F.db, 'basvurular', openId)); $('#confirm').hidden = true; closeDetail(); toast('Başvuru silindi'); }
+  catch (e) { toast(authError(e)); }
+});
+
+/* ---------- CSV ---------- */
+$('#csvBtn').addEventListener('click', () => {
+  const list = filtered();
+  const head = ['Başvuru tarihi', 'Durum', 'Ad Soyad', 'E-posta', 'Telefon', 'Yaş', 'İl', 'Öğrenim', 'Okul', 'Bölüm', 'Çalışma alanı', 'Fotoğraf izni', 'Not', ...Q.map(q => q.title)];
+  const cell = v => { v = Array.isArray(v) ? v.join(' | ') : (v ?? ''); v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [head.map(cell).join(';')].concat(list.map(r => [fmt(r.olusturuldu), DURUM[r.durum || 'yeni'], r.ad, r.eposta, r.telefon, r.yas, r.il, r.ogrenim, r.okul, r.bolum, r.calismaAlani, r.fotoIzni ? 'Var' : 'Yok', r.not, ...Q.map(q => (r.yanitlar || {})[q.id])].map(cell).join(';')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `tbs-basvurular-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+boot();
