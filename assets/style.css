@@ -351,3 +351,72 @@ section{position:relative;padding:130px 0}
 .fp-link:hover .bm-ic{transform:scale(1.06)}
 .fp-copy{margin-top:22px;font-size:.98rem;color:rgba(255,255,255,.62)}
 @media(max-width:600px){.fp-label{font-size:.8rem;letter-spacing:.18em}.fp-link{font-size:.9rem;letter-spacing:.2em}}
+
+/* ---------- Bizden Haberler ---------- */
+.news-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.news-top[hidden],#newsMore[hidden]{display:none}
+.news-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px}
+.page-hero+section .news-grid{margin-top:0}
+.news-card{background:var(--g3);transition:transform .25s,box-shadow .25s}
+.news-card:hover{transform:translateY(-4px);box-shadow:0 22px 40px -24px rgba(18,23,38,.45)}
+.nc-link{display:flex;flex-direction:column;height:100%}
+.nc-img{aspect-ratio:16/10;background:var(--navy);overflow:hidden;position:relative}
+.nc-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.news-card:hover .nc-img img{transform:scale(1.04)}
+.nc-ph{position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.12);font-weight:900;font-size:4rem;letter-spacing:-.04em}
+.nc-b{padding:24px 24px 26px;display:flex;flex-direction:column;flex:1;border-top:4px solid var(--red)}
+.nc-b time{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.nc-b h3{font-size:1.3rem;margin:.5rem 0 .6rem;letter-spacing:-.015em;line-height:1.15}
+.nc-b p{color:var(--muted);font-size:.93rem;flex:1}
+.nc-more{margin-top:16px;font-weight:800;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase}
+.news-empty{grid-column:1/-1;color:var(--muted);padding:40px;background:var(--g3);text-align:center}
+#newsModal{position:fixed;inset:0;z-index:150;background:rgba(13,16,24,.7);display:none;overflow-y:auto;padding:40px 16px}
+#newsModal.open{display:block}
+.nm-box{position:relative;max-width:820px;margin:0 auto;background:#fff;animation:nmIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes nmIn{from{opacity:0;transform:translateY(20px)}}
+.nm-x{position:absolute;top:0;right:0;width:54px;height:54px;display:grid;place-items:center;background:var(--red);color:#fff;z-index:2}
+.nm-img{width:100%;max-height:440px;object-fit:cover}
+.nm-b{padding:40px 44px 46px}
+.nm-b h2{font-size:clamp(1.8rem,4vw,2.8rem);margin:.6rem 0 1rem}
+.nm-lead{font-size:1.12rem;font-weight:600;color:var(--text);margin-bottom:1.2rem}
+.nm-b p{color:#3b4152;margin-bottom:1rem;line-height:1.7}
+.nm-links{display:flex;flex-wrap:wrap;gap:24px;margin:26px 0 10px}
+.nm-share{margin-top:22px;border-color:var(--line);color:var(--muted)}
+
+/* ---------- TBS Haritası ---------- */
+.h-wrap{display:grid;grid-template-columns:1.6fr 1fr;gap:22px;margin-top:44px;align-items:stretch}
+.h-mapcard{background:var(--g3);position:relative}
+.h-tabs{position:absolute;z-index:500;top:14px;right:14px;display:flex;background:#fff;box-shadow:0 6px 20px -10px rgba(0,0,0,.3)}
+.h-tabs button{padding:10px 16px;font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.h-tabs button[aria-selected=true]{background:var(--navy);color:#fff}
+#tbsMap{height:520px;background:var(--g3)}
+#tbsMap.leaflet-container{background:var(--g3);font-family:var(--font)}
+.leaflet-tooltip.tbs-tip{font-family:var(--font);font-weight:700;border-radius:0;border:0;box-shadow:0 6px 18px -8px rgba(0,0,0,.4)}
+.h-panel{background:var(--navy);color:#fff;padding:34px 30px;position:relative;max-height:520px;overflow-y:auto}
+.h-panel::before{content:"";position:absolute;left:0;top:0;width:6px;height:70px;background:var(--red)}
+.h-panel h3{font-size:2rem;margin:.4rem 0 1.2rem;letter-spacing:-.02em}
+.h-panel p{color:rgba(255,255,255,.7);font-size:.95rem;margin-bottom:14px}
+.h-panel .h-cta{color:#fff;font-weight:700}
+.h-panel .btn-slant{margin:8px 0 0 12px;min-width:200px}
+.h-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:18px 0 22px;background:rgba(255,255,255,.08)}
+.h-stats div{background:var(--navy);padding:16px 14px}
+.h-stats b{display:block;font-size:2.2rem;font-weight:900;line-height:1;letter-spacing:-.03em}
+.h-stats span{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.h-back{font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-bottom:16px;display:block}
+.h-back:hover{color:#fff}
+.rep{display:flex;gap:16px;padding:18px 0;border-top:1px solid rgba(255,255,255,.1)}
+.rep-ph{flex:none;width:76px;height:76px;border-radius:50%;overflow:hidden;background:var(--red);display:grid;place-items:center;font-weight:900;font-size:1.4rem;border:3px solid rgba(255,255,255,.15)}
+.rep-ph img{width:100%;height:100%;object-fit:cover}
+.rep-b{min-width:0}
+.rep-b small{display:block;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
+.rep-b b{display:block;font-size:1.15rem;margin:2px 0 8px}
+.rep-c{display:flex;flex-direction:column;gap:6px}
+.rep-c a{display:flex;align-items:center;gap:9px;font-size:.88rem;color:rgba(255,255,255,.82);word-break:break-all}
+.rep-c a:hover{color:#fff}
+.rep-c svg{flex:none;width:16px;height:16px;color:var(--red)}
+@media (max-width:1000px){.news-grid{grid-template-columns:1fr 1fr}.h-wrap{grid-template-columns:1fr}.h-panel{max-height:none}#tbsMap{height:420px}}
+@media (max-width:640px){.news-grid{grid-template-columns:1fr}#tbsMap{height:340px}.nm-b{padding:28px 22px 32px}#newsModal{padding:0}.nm-box{min-height:100%}}
+.fp-support{display:flex;align-items:center;gap:18px;margin-top:26px;padding:16px 20px;background:#141414;border-left:4px solid var(--red);max-width:640px;color:rgba(255,255,255,.78);font-size:.92rem;font-weight:600}
+.estk{flex:none;display:inline-flex;align-items:baseline;font-weight:900;font-size:1.55rem;letter-spacing:-.02em;color:#fff;line-height:1}
+.estk i{display:inline-block;width:.32em;height:.32em;background:#e3242b;margin-left:.08em}
+@media(max-width:600px){.fp-support{flex-direction:column;align-items:flex-start;gap:10px}}

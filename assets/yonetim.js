@@ -12,7 +12,20 @@ const views = ['admLoading', 'admNoConfig', 'admLogin', 'admDenied', 'admApp'];
 const view = v => views.forEach(k => { const el = $('#' + k); if (el) el.hidden = k !== v; });
 const toast = t => { const el = $('#admToast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2400); };
 
-let F, unsub = null, rows = [], openId = null;
+let F, unsub = null, rows = [], openId = null, contentInit = false;
+
+/* ---------- sekmeler ---------- */
+const TABS = { basvurular: 'tabBasvuru', temsilcilikler: 'tabTem', haberler: 'tabHaber' };
+function setTab(k) {
+  if (!TABS[k]) k = 'basvurular';
+  Object.entries(TABS).forEach(([n, id]) => { $('#' + id).hidden = n !== k; });
+  $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === k)));
+  if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k);
+  window.dispatchEvent(new Event('resize'));
+}
+$$('[data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+setTab(location.hash.slice(1));
 
 async function boot() {
   if (!ready()) return view('admNoConfig');
@@ -47,6 +60,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {

@@ -7,7 +7,9 @@ Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. B
 |---|---|
 | `index.html` | Ana sayfa (hero, hakkımızda, amaçlar, çalışma alanları, faaliyetler, partnerler, katıl, iletişim) |
 | `basvuru.html` | 7 adımlı üyelik başvuru formu — yanıtları doğrudan TBS'nin Google Form'una gönderir |
-| `yonetim.html` | Yönetici paneli: canlı başvuru listesi, harita, durum/not, CSV, silme (`/yonetim`, arama motorlarına kapalı) |
+| `yonetim.html` | Yönetici paneli: başvurular (liste, harita, durum/not, CSV, silme), temsilcilikler (il/ülke boyama + yetkili bilgileri), Bizden Haberler editörü (`/yonetim`, arama motorlarına kapalı) |
+| `haberler.html` | Bizden Haberler — tüm haberler, `/haberler#<id>` ile tek haber açılır |
+| `assets/geo/` | Türkiye il sınırları + dünya ülkeleri (harita) |
 | `firestore.rules` | Firestore güvenlik kuralları |
 | `kvkk.html` | TBS KVKK Aydınlatma ve Faaliyet Bilgilendirme Metni (resmi metin, sürüm 1.0) |
 | `404.html` | Özel 404 sayfası (Vercel otomatik kullanır) |

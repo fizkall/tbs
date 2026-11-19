@@ -32,6 +32,41 @@
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
+.adm-tabs{display:flex;gap:4px;margin:.6rem 0 24px;border-bottom:2px solid var(--line);overflow-x:auto}
+.adm-tabs button{padding:14px 20px;font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap}
+.adm-tabs button[aria-selected=true]{color:var(--text);border-color:var(--red)}
+.adm-h1{font-size:clamp(2rem,4vw,3rem)}
+.adm-sub{color:var(--muted);margin:.4rem 0 22px;max-width:720px}
+.ed-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:start}
+.ed-grid.news{grid-template-columns:1fr 1fr}
+.ed-map{height:520px;background:#eef0f3}
+.ed-form{background:#fff;padding:26px;position:relative}
+.ed-form::before{content:"";position:absolute;right:0;top:0;width:70px;height:5px;background:var(--red)}
+.ed-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.ed-head b{font-size:1.2rem}
+.ed-form .field{margin-bottom:14px}
+.ed-form select{width:100%;font:inherit;padding:12px;border:2px solid transparent;border-bottom-color:var(--line);background:var(--g3)}
+.ed-actions{display:flex;align-items:center;gap:16px;margin-top:10px}
+.ed-actions .btn-slant{min-width:180px;margin-left:12px}
+.ed-actions .del{margin-left:auto;color:var(--red-d);font-weight:800;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline}
+.ed-actions .del.armed{background:var(--red);color:#fff;padding:8px 12px;text-decoration:none}
+.ph-row{display:flex;gap:18px;align-items:center;margin:4px 0 18px}
+.ph-prev{flex:none;width:96px;height:96px;background:var(--g3);display:grid;place-items:center;overflow:hidden;font-size:.7rem;color:var(--muted);text-align:center}
+.ph-prev.round{border-radius:50%}.ph-prev.wide{width:160px;height:96px}
+.ph-prev img{width:100%;height:100%;object-fit:cover}
+.up-btn{display:inline-block;padding:10px 16px;background:var(--navy);color:#fff;font-weight:800;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;margin-right:12px}
+.up-btn:hover{background:#000}
+.lrow{display:grid;grid-template-columns:1fr 1.4fr 36px;gap:8px;margin-bottom:8px}
+.lrow input{font:inherit;font-size:.9rem;padding:10px;border:2px solid transparent;border-bottom-color:var(--line);background:var(--g3)}
+.lrow button{background:var(--g2);font-size:1.2rem}
+.list.sm{min-width:560px}
+.list tr.on{background:#fff4f4}
+.mini{display:block;width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--g2)}
+.mini.wide{width:64px;height:40px;border-radius:0}
+.tbs-tip{font-family:var(--font);font-weight:700}
+.map-btns button[aria-selected=true]{background:var(--navy);color:#fff}
+.leaflet-container{background:#eef0f3;font-family:var(--font)}
+@media(max-width:1000px){.ed-grid,.ed-grid.news{grid-template-columns:1fr}.ed-map{height:380px}}
 .map-card{background:#fff;margin-bottom:22px}
 .map-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--g2)}
 .map-head b{font-size:.74rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
@@ -140,7 +175,10 @@ body.drawer-open{overflow:hidden}
  </div>
  <div class="adm-box" id="admDenied" hidden><span class="eyebrow">Yetki yok</span><h1>Bu hesap yönetici değil<span class="dot">.</span></h1><p id="deniedWhy"><b class="admEmail"></b> hesabının paneli görme yetkisi yok. Yetki için ana yetkililere başvur.</p><button type="button" class="btn-slant navy js-out">Farklı hesapla giriş</button></div>
  <section id="admApp" hidden style="padding:30px 0 80px">
-  <span class="eyebrow">Yönetim paneli</span><h1 style="font-size:clamp(2rem,4vw,3rem);margin-top:.4rem">Başvurular<span class="dot">.</span></h1>
+  <span class="eyebrow">Yönetim paneli</span>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Bizden Haberler</button></div>
+  <div id="tabBasvuru">
+  <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
    <button type="button" data-filter=""><b data-stat="all">0</b><span>Toplam</span></button>
    <button type="button" data-filter="yeni"><b data-stat="yeni">0</b><span>Yeni</span></button>
@@ -160,6 +198,49 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="btn-line" id="csvBtn">CSV indir ↓</button>
   </div>
   <div class="tbl-wrap"><table class="list"><thead><tr><th>Ad / e-posta</th><th>Yaş</th><th>İl</th><th>Öğrenim</th><th>Çalışma alanı</th><th>Durum</th><th>Tarih</th></tr></thead><tbody id="admList"><tr><td colspan="7" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+  </div>
+
+  <div id="tabTem" hidden>
+   <h1 class="adm-h1">Temsilcilikler<span class="dot">.</span></h1>
+   <p class="adm-sub">Haritada bir ile (ya da Dünya görünümünde bir ülkeye) tıkla, yetkilinin bilgilerini gir ve kaydet. Kaydedilen yerler sitedeki haritada kırmızıya boyanır.</p>
+   <div class="ed-grid">
+    <div class="map-card">
+     <div class="map-head"><b>Harita</b><span id="temCount"></span><div class="map-btns"><button type="button" data-tmode="tr" aria-selected="true">Türkiye</button><button type="button" data-tmode="dunya">Dünya</button></div></div>
+     <div id="temMap" class="ed-map"></div>
+    </div>
+    <form class="ed-form" id="temForm" novalidate>
+     <div class="ed-head"><b id="temFormTitle">Yeni temsilci</b><button type="button" class="link" id="tNew">+ Yeni</button></div>
+     <div class="row2"><div class="field"><label for="tUlke">Ülke</label><select id="tUlke"></select></div>
+      <div class="field" id="tIlWrap"><label for="tIl">İl</label><select id="tIl"></select></div>
+      <div class="field" id="tSehirWrap" hidden><label for="tSehir">Şehir</label><input id="tSehir" placeholder="ör. Berlin"></div></div>
+     <div class="ph-row"><div class="ph-prev round" id="tFotoPrev"><span>Fotoğraf yok</span></div><div><label class="up-btn">Fotoğraf yükle<input type="file" id="tFoto" accept="image/*" hidden></label><button type="button" class="link" id="tFotoDel" hidden>Kaldır</button><p class="hint">Kare kırpılır, otomatik küçültülür.</p></div></div>
+     <div class="row2"><div class="field"><label for="tAd">Ad Soyad *</label><input id="tAd" maxlength="80"></div><div class="field"><label for="tUnvan">Unvan</label><input id="tUnvan" maxlength="80" placeholder="ör. İl Temsilcisi"></div></div>
+     <div class="row2"><div class="field"><label for="tEposta">E-posta</label><input id="tEposta" type="email"></div><div class="field"><label for="tTelefon">Telefon</label><input id="tTelefon" type="tel" placeholder="+90 5xx xxx xx xx"></div></div>
+     <div class="row2"><div class="field"><label for="tInstagram">Instagram</label><input id="tInstagram" placeholder="@kullaniciadi"></div><div class="field"><label for="tLinkedin">LinkedIn</label><input id="tLinkedin" type="url" placeholder="https://linkedin.com/in/…"></div></div>
+     <div class="row2"><div class="field"><label for="tWeb">Web sitesi</label><input id="tWeb" type="url" placeholder="https://…"></div><div class="field"><label for="tSira">Sıra</label><input id="tSira" type="number" value="0"></div></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="tSave">Kaydet</button><button type="button" class="del" id="tDel" hidden>Sil</button></div>
+    </form>
+   </div>
+   <div class="tbl-wrap" style="margin-top:22px"><table class="list sm"><thead><tr><th></th><th>Yer</th><th>Yetkili</th><th>İletişim</th></tr></thead><tbody id="temList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+  </div>
+
+  <div id="tabHaber" hidden>
+   <h1 class="adm-h1">Bizden Haberler<span class="dot">.</span></h1>
+   <p class="adm-sub">Yayındaki haberler ana sayfada ve /haberler sayfasında görünür. Taslaklar yalnızca burada görünür.</p>
+   <div class="ed-grid news">
+    <form class="ed-form" id="newsForm" novalidate>
+     <div class="ed-head"><b id="newsFormTitle">Yeni haber</b><button type="button" class="link" id="nNew">+ Yeni</button></div>
+     <div class="field"><label for="nBaslik">Başlık *</label><input id="nBaslik" maxlength="140"></div>
+     <div class="field"><label for="nOzet">Kısa açıklama *</label><textarea id="nOzet" maxlength="400" rows="2" placeholder="Kartta görünen 1-2 cümle"></textarea></div>
+     <div class="field"><label for="nIcerik">Haberin devamı</label><textarea id="nIcerik" maxlength="8000" rows="7" placeholder="Paragrafları boş satırla ayır"></textarea></div>
+     <div class="ph-row"><div class="ph-prev wide" id="nFotoPrev"><span>Kapak görseli yok</span></div><div><label class="up-btn">Görsel yükle<input type="file" id="nFoto" accept="image/*" hidden></label><button type="button" class="link" id="nFotoDel" hidden>Kaldır</button><p class="hint">Otomatik küçültülür.</p></div></div>
+     <div class="field"><label>Bağlantılar</label><div id="nLinks"></div><button type="button" class="link" id="nAddLink">+ Bağlantı ekle</button></div>
+     <div class="row2"><div class="field"><label for="nTarih">Tarih</label><input id="nTarih" type="date"></div><div class="field"><label>Durum</label><label class="opt-item" style="margin:0"><input type="checkbox" id="nYayinda" checked><span>Yayında</span></label></div></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="nSave">Kaydet</button><button type="button" class="del" id="nDel" hidden>Sil</button></div>
+    </form>
+    <div class="tbl-wrap"><table class="list sm"><thead><tr><th></th><th>Haber</th><th>Tarih</th><th>Durum</th></tr></thead><tbody id="newsList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+   </div>
+  </div>
  </section>
 </main>
 <div id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dName">

@@ -65,6 +65,36 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- Temsilcilikler (harita) — herkese açık okuma, yalnızca yönetici yazar ----
+    function validTem() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ulke','il','yetkili','sira','olusturuldu','guncellendi'])
+        && str(d.ulke, 2, 6) && d.il is string && d.il.size() <= 80
+        && d.yetkili is map && str(d.yetkili.ad, 2, 80)
+        && (!('foto' in d.yetkili) || (d.yetkili.foto is string && d.yetkili.foto.size() < 250000));
+    }
+    match /temsilcilikler/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validTem();
+      allow delete: if isAdmin();
+    }
+
+    // ---- Bizden Haberler — yayındakiler herkese açık, taslaklar yalnızca yöneticiye ----
+    function validNews() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['baslik','ozet','icerik','foto','linkler','tarih','yayinda','yazar','olusturuldu','guncellendi'])
+        && str(d.baslik, 3, 140) && str(d.ozet, 10, 400)
+        && d.icerik is string && d.icerik.size() <= 8000
+        && d.foto is string && d.foto.size() < 900000
+        && d.linkler is list && d.linkler.size() <= 10
+        && d.tarih is timestamp && d.yayinda is bool;
+    }
+    match /haberler/{id} {
+      allow read: if resource.data.yayinda == true || isAdmin();
+      allow create, update: if isAdmin() && validNews();
+      allow delete: if isAdmin();
+    }
+
     match /yoneticiler/{email} {
       allow get: if signedIn() && request.auth.token.email == email;
       allow list, write: if false;
