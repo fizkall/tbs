@@ -1,6 +1,6 @@
 # Türk Bilim Sevdalıları (TBS) — Web Sitesi
 
-Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. Build adımı yok. GitHub Pages üzerinde yayınlanır (`https://fizkall.github.io/tbs/`); tüm bağlantılar göreli olduğundan Firebase Hosting / özel domain kökünde de çalışır.
+Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. Build adımı yok. türkbis.online (`https://xn--trkbis-3ya.online`) adresinde yayınlanır; tüm bağlantılar göreli olduğundan Firebase Hosting / özel domain kökünde de çalışır.
 
 ## Yayınlama (Firebase)
 ```bash
@@ -32,8 +32,8 @@ firebase deploy --only firestore:rules   # yalnızca kurallar
 | `vercel.json` | Temiz URL'ler + HTTPS (HSTS) ve güvenlik başlıkları |
 
 ## Kurulumdan sonra yapılacaklar
-1. **Domain:** Site adresi şu an `https://fizkall.github.io/tbs` olarak yazılı (canonical, og:url, sitemap, robots). Özel domain bağlanınca:
-   `grep -rl "https://fizkall.github.io/tbs" . | xargs sed -i "s#https://fizkall.github.io/tbs#https://YENI-DOMAIN#g"`
+1. **Domain:** Site adresi şu an `https://xn--trkbis-3ya.online` olarak yazılı (canonical, og:url, sitemap, robots). Özel domain bağlanınca:
+   `grep -rl "https://xn--trkbis-3ya.online" . | xargs sed -i "s#https://xn--trkbis-3ya.online#https://YENI-DOMAIN#g"`
 2. **Firebase kurulumu:**
    - `assets/firebase-config.js` → proje ayarları girildi (`turkbis-6e962`).
    - Firestore → **Kurallar**: `firebase deploy --only firestore:rules` ya da `firestore.rules` içeriğini konsola yapıştır.

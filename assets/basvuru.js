@@ -21,10 +21,12 @@ let F = null, user = null;
 async function boot() {
   if (!ready()) { show('noConfig'); return; }
   show('loading');
-  try { F = await fb(); }
-  catch (e) { show('noConfig'); $('#noConfigText').textContent = 'Giriş sistemi yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'; return; }
-  try { await F.A.getRedirectResult(F.auth); } catch (e) { msg($('#gMsg'), authError(e)); }
-  F.A.onAuthStateChanged(F.auth, onUser);
+  try { F = await Promise.race([fb(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]); }
+  catch (e) { show('noConfig'); $('#noConfigText').textContent = 'Giriş sistemi yüklenemedi. İnternet bağlantını ya da tarayıcının reklam/izleyici engelleyicisini (Brave Shields vb.) kontrol edip sayfayı yenile.'; return; }
+  F.A.getRedirectResult(F.auth).catch(e => msg($('#gMsg'), authError(e)));
+  let first = true;
+  setTimeout(() => { if (first && !ui.loading.hidden) show('gate'); }, 6000);
+  F.A.onAuthStateChanged(F.auth, u => { first = false; onUser(u); });
 }
 
 async function onUser(u) {

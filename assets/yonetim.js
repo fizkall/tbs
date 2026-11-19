@@ -30,9 +30,14 @@ setTab(location.hash.slice(1));
 async function boot() {
   if (!ready()) return view('admNoConfig');
   view('admLoading');
-  try { F = await fb(); } catch (e) { $('#admNoConfig p').textContent = 'Firebase yüklenemedi. Bağlantını kontrol et.'; return view('admNoConfig'); }
-  try { await F.A.getRedirectResult(F.auth); } catch (e) { $('#lMsg').textContent = authError(e); }
+  try { F = await Promise.race([fb(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]); }
+  catch (e) { $('#admNoConfig h1').innerHTML = 'Firebase yüklenemedi<span class="dot">.</span>'; $('#admNoConfig p').textContent = 'Firebase kütüphanesi indirilemedi. İnternet bağlantını ya da tarayıcının reklam/izleyici engelleyicisini (Brave Shields vb.) kontrol edip sayfayı yenile.'; return view('admNoConfig'); }
+  // getRedirectResult bazı tarayıcılarda (Brave, 3. taraf çerez engeli) asılı kalabiliyor → beklemeden çalıştır
+  F.A.getRedirectResult(F.auth).catch(e => { $('#lMsg').textContent = authError(e); });
+  let first = true;
+  const fallback = setTimeout(() => { if (first && !$('#admLoading').hidden) view('admLogin'); }, 6000);
   F.A.onAuthStateChanged(F.auth, async u => {
+    first = false; clearTimeout(fallback);
     if (unsub) { unsub(); unsub = null; }
     if (!u) return view('admLogin');
     $$('.admEmail').forEach(e => e.textContent = u.email);
