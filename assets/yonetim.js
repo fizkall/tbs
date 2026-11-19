@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611192206';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611192208';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -70,7 +70,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611192206').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611192208').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {

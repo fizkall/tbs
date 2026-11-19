@@ -440,3 +440,11 @@ section{position:relative;padding:130px 0}
 .m-b h3{font-size:1.45rem;margin-top:6px;letter-spacing:-.02em}
 .m-b p{color:var(--muted);font-size:.9rem;margin-top:6px}
 @media(max-width:640px){.team{grid-template-columns:1fr 1fr;gap:14px}.m-b{padding:16px}.m-b h3{font-size:1.1rem}.m-ini{font-size:3rem}}
+.fp-intl{display:flex;align-items:center;gap:18px;margin-top:14px;max-width:640px;padding:14px 18px;background:#141414;border-left:4px solid #f26522;transition:background .2s}
+.fp-intl:hover{background:#1b1b1b}
+.fp-intl-logo{flex:none;background:#fff;padding:6px 10px;display:grid;place-items:center}
+.fp-intl-logo img{width:120px;height:auto}
+.fp-intl small{display:block;font-size:.68rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f26522;margin-bottom:3px}
+.fp-intl b{color:#fff;font-size:.92rem;font-weight:700}
+.plimg.obessu{object-fit:contain;padding:6px;border-radius:12px}
+@media(max-width:600px){.fp-intl{flex-direction:column;align-items:flex-start}}
