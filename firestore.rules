@@ -17,7 +17,7 @@ service cloud.firestore {
     // ya bu listeye ekle ya da Firestore'da yoneticiler/{e-posta} belgesi oluştur.
     function isAdmin() {
       return verified() && (
-        request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com'] ||
+        request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'] ||
         exists(/databases/$(database)/documents/yoneticiler/$(request.auth.token.email))
       );
     }

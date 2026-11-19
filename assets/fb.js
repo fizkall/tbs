@@ -6,7 +6,7 @@ let cache = null;
 export const ready = () => !!window.TBS_FIREBASE;
 
 /* Ana yetkililer — firestore.rules içindeki listeyle aynı olmalı */
-export const ADMINS = ['bo360636@gmail.com', 'fizkall34en@gmail.com'];
+export const ADMINS = ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'];
 export async function checkAdmin(F, u) {
   if (!u || !u.email) return false;
   const pw = u.providerData.some(p => p.providerId === 'password');
