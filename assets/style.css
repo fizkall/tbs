@@ -448,3 +448,10 @@ section{position:relative;padding:130px 0}
 .fp-intl b{color:#fff;font-size:.92rem;font-weight:700}
 .plimg.obessu{object-fit:contain;padding:6px;border-radius:12px}
 @media(max-width:600px){.fp-intl{flex-direction:column;align-items:flex-start}}
+.h-stats.four{grid-template-columns:repeat(4,1fr)}
+.h-stats.four b{font-size:1.8rem}
+.h-legend{list-style:none;display:flex;flex-wrap:wrap;gap:14px;margin-top:6px;font-size:.8rem;color:rgba(255,255,255,.7)}
+.h-legend li{display:flex;align-items:center;gap:7px}
+.h-legend i{width:14px;height:14px;display:inline-block}
+.h-legend .l1{background:#e3242b}.h-legend .l2{background:#f3a6a9}.h-legend .l3{background:#d5d8df}
+.h-sub{margin:18px 0 0!important;font-size:.72rem!important;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)!important}

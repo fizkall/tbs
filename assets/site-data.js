@@ -1,5 +1,5 @@
 /* TBS — herkese açık dinamik içerik: temsilcilik haritası + Bizden Haberler */
-import { fb, ready } from './fb.js?v=202611192210';
+import { fb, ready } from './fb.js?v=202611192227';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,14 +33,14 @@ function personCard(t) {
   const initials = (y.ad || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr');
   return `<article class="rep">
     <div class="rep-ph">${img ? `<img src="${img}" alt="${esc(y.ad)} fotoğrafı" loading="lazy">` : `<span aria-hidden="true">${esc(initials)}</span>`}</div>
-    <div class="rep-b"><small>${esc(t.il ? t.il + ' · ' : '')}${esc(y.unvan || 'Temsilci')}</small><b>${esc(y.ad)}</b><div class="rep-c">${contactLinks(y)}</div></div>
+    <div class="rep-b"><small>${esc(t.tur === 'bolge' ? t.bolge + ' Bölgesi · ' : (t.il ? t.il + ' · ' : ''))}${esc(y.unvan || (t.tur === 'bolge' ? 'Bölge Temsilcisi' : 'Temsilci'))}</small><b>${esc(y.ad)}</b><div class="rep-c">${contactLinks(y)}</div></div>
   </article>`;
 }
 
 async function initHarita() {
   const el = $('#tbsMap'); if (!el) return;
   const panel = $('#hPanel');
-  const { createMap, ulkeAd } = await import('./harita.js?v=202611192210');
+  const { createMap, ulkeAd, bolgeOf } = await import('./harita.js?v=202611192227');
   let list = [];
   const ctl = await createMap(el, {
     onIl: il => showIl(il),
@@ -51,18 +51,24 @@ async function initHarita() {
   document.querySelectorAll('[data-hmode]').forEach(b => b.addEventListener('click', () => { ctl.setMode(b.dataset.hmode); setTab(b.dataset.hmode); intro(); }));
 
   function intro() {
-    const ils = new Set(list.filter(t => t.ulke === 'TR').map(t => t.il)), uls = new Set(list.map(t => t.ulke));
+    const ils = new Set(list.filter(t => t.ulke === 'TR' && t.tur !== 'bolge' && t.il).map(t => t.il));
+    const bls = new Set(list.filter(t => t.tur === 'bolge').map(t => t.bolge)), uls = new Set(list.map(t => t.ulke));
     panel.innerHTML = `<span class="eyebrow">Temsilciliklerimiz</span>
-      <div class="h-stats"><div><b>${ils.size}</b><span>İl</span></div><div><b>${uls.size}</b><span>Ülke</span></div><div><b>${list.length}</b><span>Temsilci</span></div></div>
-      <p>Kırmızıyla boyalı yerlerde TBS temsilciliği var. Temsilcinin bilgilerini görmek için haritada bir ${ctl.mode === 'tr' ? 'ile' : 'ülkeye'} tıkla.</p>`;
+      <div class="h-stats four"><div><b>${ils.size}</b><span>İl</span></div><div><b>${bls.size}</b><span>Bölge</span></div><div><b>${uls.size}</b><span>Ülke</span></div><div><b>${list.length}</b><span>Temsilci</span></div></div>
+      <p>Temsilcinin bilgilerini görmek için haritada bir ${ctl.mode === 'tr' ? 'ile' : 'ülkeye'} tıkla.</p>
+      <ul class="h-legend"><li><i class="l1"></i>İl temsilciliği</li><li><i class="l2"></i>Bölge temsilciliği</li><li><i class="l3"></i>Henüz yok</li></ul>`;
   }
   function empty(where) {
     return `<p>${esc(where)} için henüz bir temsilcimiz yok.</p><p class="h-cta">TBS'yi şehrine sen getirmek ister misin?</p><a class="btn-slant" href="basvuru">Temsilci Ol</a>`;
   }
   function showIl(il) {
-    const items = list.filter(t => t.ulke === 'TR' && t.il === il);
-    panel.innerHTML = `<button type="button" class="h-back">← Tüm temsilcilikler</button><span class="eyebrow">Türkiye</span><h3>${esc(il)}<span class="dot">.</span></h3>` +
-      (items.length ? items.map(personCard).join('') : empty(il));
+    const b = bolgeOf(il);
+    const items = list.filter(t => t.ulke === 'TR' && t.tur !== 'bolge' && t.il === il);
+    const regs = b ? list.filter(t => t.tur === 'bolge' && t.bolge === b) : [];
+    panel.innerHTML = `<button type="button" class="h-back">← Tüm temsilcilikler</button><span class="eyebrow">Türkiye${b ? ' · ' + esc(b) + ' Bölgesi' : ''}</span><h3>${esc(il)}<span class="dot">.</span></h3>` +
+      (items.length ? `<p class="h-sub">İl temsilcisi</p>` + items.map(personCard).join('') : '') +
+      (regs.length ? `<p class="h-sub">${esc(b)} bölge temsilcisi</p>` + regs.map(personCard).join('') : '') +
+      (!items.length && !regs.length ? empty(il) : (!items.length ? `<p class="h-cta" style="margin-top:16px">${esc(il)} için henüz il temsilcimiz yok.</p><a class="btn-slant" href="basvuru">Temsilci Ol</a>` : ''));
     panel.querySelector('.h-back').onclick = () => { ctl.select(null); ctl.fit(); intro(); };
     if (window.matchMedia('(max-width:900px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }

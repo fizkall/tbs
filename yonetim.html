@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202611192210">
+<link rel="stylesheet" href="assets/style.css?v=202611192227">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .adm-tabs{display:flex;gap:4px;margin:.6rem 0 24px;border-bottom:2px solid var(--line);overflow-x:auto}
@@ -203,7 +203,7 @@ body.drawer-open{overflow:hidden}
 
   <div id="tabTem" hidden>
    <h1 class="adm-h1">Temsilcilikler<span class="dot">.</span></h1>
-   <p class="adm-sub">Haritada bir ile (ya da Dünya görünümünde bir ülkeye) tıkla, yetkilinin bilgilerini gir ve kaydet. Kaydedilen yerler sitedeki haritada kırmızıya boyanır.</p>
+   <p class="adm-sub">Haritada bir ile (ya da Dünya görünümünde bir ülkeye) tıkla, yetkilinin bilgilerini gir ve kaydet. Bölge temsilcisi için türü “Bölge temsilcisi” yap; haritada bölgeden herhangi bir ile tıklamak o bölgeyi seçer. İl temsilcilikleri kırmızı, bölge temsilcilikleri açık kırmızı boyanır.</p>
    <div class="ed-grid">
     <div class="map-card">
      <div class="map-head"><b>Harita</b><span id="temCount"></span><div class="map-btns"><button type="button" data-tmode="tr" aria-selected="true">Türkiye</button><button type="button" data-tmode="dunya">Dünya</button></div></div>
@@ -212,7 +212,10 @@ body.drawer-open{overflow:hidden}
     <form class="ed-form" id="temForm" novalidate>
      <div class="ed-head"><b id="temFormTitle">Yeni temsilci</b><button type="button" class="link" id="tNew">+ Yeni</button></div>
      <div class="row2"><div class="field"><label for="tUlke">Ülke</label><select id="tUlke"></select></div>
+      <div class="field" id="tTurWrap"><label for="tTur">Temsilcilik türü</label><select id="tTur"><option value="il">İl temsilcisi</option><option value="bolge">Bölge temsilcisi</option></select></div></div>
+     <div class="row2">
       <div class="field" id="tIlWrap"><label for="tIl">İl</label><select id="tIl"></select></div>
+      <div class="field" id="tBolgeWrap" hidden><label for="tBolge">Bölge</label><select id="tBolge"></select></div>
       <div class="field" id="tSehirWrap" hidden><label for="tSehir">Şehir</label><input id="tSehir" placeholder="ör. Berlin"></div></div>
      <div class="ph-row"><div class="ph-prev round" id="tFotoPrev"><span>Fotoğraf yok</span></div><div><label class="up-btn">Fotoğraf yükle<input type="file" id="tFoto" accept="image/*" hidden></label><button type="button" class="link" id="tFotoDel" hidden>Kaldır</button><p class="hint">Kare kırpılır, otomatik küçültülür.</p></div></div>
      <div class="row2"><div class="field"><label for="tAd">Ad Soyad *</label><input id="tAd" maxlength="80"></div><div class="field"><label for="tUnvan">Unvan</label><input id="tUnvan" maxlength="80" placeholder="ör. İl Temsilcisi"></div></div>
@@ -264,8 +267,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202611192210"></script>
-<script src="assets/firebase-config.js?v=202611192210"></script>
+<script src="assets/iller.js?v=202611192227"></script>
+<script src="assets/firebase-config.js?v=202611192227"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202611192210"></script>
+<script type="module" src="assets/yonetim.js?v=202611192227"></script>
 </body></html>

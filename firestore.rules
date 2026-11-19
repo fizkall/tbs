@@ -68,8 +68,10 @@ service cloud.firestore {
     // ---- Temsilcilikler (harita) — herkese açık okuma, yalnızca yönetici yazar ----
     function validTem() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['ulke','il','yetkili','sira','olusturuldu','guncellendi'])
+      return d.keys().hasOnly(['ulke','il','tur','bolge','yetkili','sira','olusturuldu','guncellendi'])
         && str(d.ulke, 2, 6) && d.il is string && d.il.size() <= 80
+        && (!('tur' in d) || d.tur in ['il','bolge'])
+        && (!('bolge' in d) || (d.bolge is string && d.bolge.size() <= 40))
         && d.yetkili is map && str(d.yetkili.ad, 2, 80)
         && (!('foto' in d.yetkili) || (d.yetkili.foto is string && d.yetkili.foto.size() < 250000));
     }

@@ -1,6 +1,13 @@
 /* TBS — Türkiye il / dünya ülke haritası (Leaflet + GeoJSON, döşemesiz) */
-const RED = '#e3242b', RED_D = '#c01a20', NAVY = '#121726';
+const RED = '#e3242b', RED_D = '#c01a20', NAVY = '#121726', PINK = '#f3a6a9';
 let geoCache = null;
+
+/* Türkiye'nin 7 coğrafi bölgesi */
+export const BOLGELER = {"Marmara": ["Balıkesir", "Bilecik", "Bursa", "Çanakkale", "Edirne", "İstanbul", "Kırklareli", "Kocaeli", "Sakarya", "Tekirdağ", "Yalova"], "Ege": ["Afyonkarahisar", "Aydın", "Denizli", "İzmir", "Kütahya", "Manisa", "Muğla", "Uşak"], "Akdeniz": ["Adana", "Antalya", "Burdur", "Hatay", "Isparta", "Kahramanmaraş", "Mersin", "Osmaniye"], "İç Anadolu": ["Aksaray", "Ankara", "Çankırı", "Eskişehir", "Karaman", "Kayseri", "Kırıkkale", "Kırşehir", "Konya", "Nevşehir", "Niğde", "Sivas", "Yozgat"], "Karadeniz": ["Amasya", "Artvin", "Bartın", "Bayburt", "Bolu", "Çorum", "Düzce", "Giresun", "Gümüşhane", "Karabük", "Kastamonu", "Ordu", "Rize", "Samsun", "Sinop", "Tokat", "Trabzon", "Zonguldak"], "Doğu Anadolu": ["Ağrı", "Ardahan", "Bingöl", "Bitlis", "Elazığ", "Erzincan", "Erzurum", "Hakkari", "Iğdır", "Kars", "Malatya", "Muş", "Tunceli", "Van"], "Güneydoğu Anadolu": ["Adıyaman", "Batman", "Diyarbakır", "Gaziantep", "Kilis", "Mardin", "Siirt", "Şanlıurfa", "Şırnak"]};
+const IL2B = {};
+Object.entries(BOLGELER).forEach(([b, list]) => list.forEach(il => { IL2B[il] = b; }));
+export const bolgeOf = il => IL2B[il] || null;
+export const bolgeListesi = () => Object.keys(BOLGELER);
 
 export async function loadGeo() {
   if (geoCache) return geoCache;
@@ -35,12 +42,13 @@ export async function createMap(el, opts = {}) {
   const map = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, zoomSnap: 0.25, minZoom: 1.5, maxZoom: 9, worldCopyJump: false });
   map.on('focus click', () => map.scrollWheelZoom.enable());
   map.on('mouseout', () => map.scrollWheelZoom.disable());
-  let active = { il: new Set(), ulke: new Set() }, sel = null, mode = 'tr';
+  let active = { il: new Set(), ulke: new Set(), bolge: new Set() }, sel = null, mode = 'tr';
 
   const ilStyle = f => {
     if (f.properties.bg) return { color: '#ffffff', weight: 1, fillColor: '#e7e9ee', fillOpacity: 1, interactive: false };
-    const on = active.il.has(f.properties.il), s = sel && sel.ulke === 'TR' && sel.il === f.properties.il;
-    return { color: s ? NAVY : '#ffffff', weight: s ? 2.5 : 1, fillColor: on ? (s ? RED_D : RED) : '#d5d8df', fillOpacity: on ? 0.92 : (s ? 0.9 : 1) };
+    const il = f.properties.il, on = active.il.has(il), reg = active.bolge.has(bolgeOf(il));
+    const s = sel && sel.ulke === 'TR' && (sel.il === il || (sel.bolge && sel.bolge === bolgeOf(il)));
+    return { color: s ? NAVY : '#ffffff', weight: s ? 2.2 : 1, fillColor: on ? (s ? RED_D : RED) : reg ? PINK : '#d5d8df', fillOpacity: 1 };
   };
   const ulkeStyle = f => {
     const a2 = f.properties.a2, on = active.ulke.has(a2), s = sel && sel.ulke === a2 && mode === 'dunya';
@@ -50,7 +58,10 @@ export async function createMap(el, opts = {}) {
     style: ilStyle,
     onEachFeature: (f, l) => {
       if (f.properties.bg) { l.options.interactive = false; return; }
-      l.bindTooltip(() => f.properties.il + (active.il.has(f.properties.il) ? ' · temsilcilik var' : ''), { sticky: true, direction: 'top', className: 'tbs-tip' });
+      l.bindTooltip(() => {
+        const il = f.properties.il, b = bolgeOf(il);
+        return il + (active.il.has(il) ? ' · il temsilciliği var' : '') + (b && active.bolge.has(b) ? ` · ${b} bölge temsilciliği` : '');
+      }, { sticky: true, direction: 'top', className: 'tbs-tip' });
       l.on({
         mouseover: e => e.target.setStyle({ weight: 2, color: NAVY }),
         mouseout: e => trLayer.resetStyle(e.target),
@@ -92,8 +103,11 @@ export async function createMap(el, opts = {}) {
     setMode,
     get mode() { return mode; },
     setData(list) {
-      active = { il: new Set(), ulke: new Set() };
-      list.forEach(t => { active.ulke.add(t.ulke); if (t.ulke === 'TR' && t.il) active.il.add(t.il); if (t.ulke === 'TR' && t.il === 'KKTC') active.ulke.add('CY-N'); });
+      active = { il: new Set(), ulke: new Set(), bolge: new Set() };
+      list.forEach(t => {
+        active.ulke.add(t.ulke);
+        if (t.ulke === 'TR' && t.tur === 'bolge' && t.bolge) { active.bolge.add(t.bolge); return; }
+        if (t.ulke === 'TR' && t.il) active.il.add(t.il); if (t.ulke === 'TR' && t.il === 'KKTC') active.ulke.add('CY-N'); });
       trLayer.setStyle(ilStyle); wLayer.setStyle(ulkeStyle);
     },
     select(s) {

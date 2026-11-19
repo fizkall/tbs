@@ -1,5 +1,5 @@
 /* TBS Yönetim — Temsilcilikler (harita) ve Bizden Haberler editörleri */
-import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi } from './harita.js?v=202611192210';
+import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi } from './harita.js?v=202611192227';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,15 +38,28 @@ export async function initContent(F, toast, authError) {
   const tf = $('#temForm');
   $('#tUlke').innerHTML = ULKELER.map(u => `<option value="${u.a2}"${u.a2 === 'TR' ? ' selected' : ''}>${esc(u.ad)}</option>`).join('');
   $('#tIl').innerHTML = '<option value="">İl seç…</option>' + ILLER.map(i => `<option>${esc(i)}</option>`).join('');
-  const syncIl = () => { const tr = $('#tUlke').value === 'TR'; $('#tIlWrap').hidden = !tr; $('#tSehirWrap').hidden = tr; };
-  $('#tUlke').addEventListener('change', syncIl); syncIl();
+  $('#tBolge').innerHTML = '<option value="">Bölge seç…</option>' + bolgeListesi().map(b => `<option>${esc(b)}</option>`).join('');
+  const isBolge = () => $('#tUlke').value === 'TR' && $('#tTur').value === 'bolge';
+  const syncIl = () => {
+    const tr = $('#tUlke').value === 'TR';
+    $('#tTurWrap').hidden = !tr; if (!tr) $('#tTur').value = 'il';
+    $('#tIlWrap').hidden = !tr || isBolge(); $('#tBolgeWrap').hidden = !isBolge(); $('#tSehirWrap').hidden = tr;
+    $('#tUnvan').placeholder = isBolge() ? 'ör. Marmara Bölge Temsilcisi' : 'ör. İl Temsilcisi';
+  };
+  $('#tUlke').addEventListener('change', syncIl); $('#tTur').addEventListener('change', syncIl); syncIl();
 
   let tems = [], editT = null, fotoT = '';
   const ctl = await createMap($('#temMap'), {
     mode: 'tr',
     onIl: il => {
-      const ex = tems.find(t => t.ulke === 'TR' && t.il === il);
-      if (ex) fillT(ex); else { newT(); $('#tUlke').value = 'TR'; syncIl(); $('#tIl').value = il; }
+      if (isBolge()) {
+        const b = bolgeOf(il); if (!b) { toast('Bu yer bir bölgeye bağlı değil.'); return; }
+        const ex = tems.find(t => t.tur === 'bolge' && t.bolge === b);
+        if (ex) fillT(ex); else { newT(); $('#tUlke').value = 'TR'; $('#tTur').value = 'bolge'; syncIl(); $('#tBolge').value = b; ctl.select({ ulke: 'TR', bolge: b }); }
+      } else {
+        const ex = tems.find(t => t.ulke === 'TR' && t.tur !== 'bolge' && t.il === il);
+        if (ex) fillT(ex); else { newT(); $('#tUlke').value = 'TR'; syncIl(); $('#tIl').value = il; }
+      }
       $('#tAd').focus();
     },
     onUlke: a2 => {
@@ -58,13 +71,13 @@ export async function initContent(F, toast, authError) {
   });
   $$('[data-tmode]').forEach(b => b.addEventListener('click', () => { ctl.setMode(b.dataset.tmode); $$('[data-tmode]').forEach(x => x.setAttribute('aria-selected', String(x === b))); }));
 
-  const yerAd = t => t.ulke === 'TR' ? t.il : (ulkeAd(t.ulke) + (t.il ? ' · ' + t.il : ''));
+  const yerAd = t => t.tur === 'bolge' ? t.bolge + ' Bölgesi' : t.ulke === 'TR' ? t.il : (ulkeAd(t.ulke) + (t.il ? ' · ' + t.il : ''));
   function renderT() {
     ctl.setData(tems);
-    $('#temCount').textContent = `${tems.length} temsilci · ${new Set(tems.filter(t => t.ulke === 'TR').map(t => t.il)).size} il · ${new Set(tems.map(t => t.ulke)).size} ülke`;
+    $('#temCount').textContent = `${tems.length} temsilci · ${new Set(tems.filter(t => t.ulke === 'TR' && t.tur !== 'bolge').map(t => t.il)).size} il · ${new Set(tems.filter(t => t.tur === 'bolge').map(t => t.bolge)).size} bölge · ${new Set(tems.map(t => t.ulke)).size} ülke`;
     $('#temList').innerHTML = tems.length ? tems.map(t => `<tr data-id="${esc(t.id)}" tabindex="0" class="${editT === t.id ? 'on' : ''}">
       <td>${t.yetkili && t.yetkili.foto ? `<img class="mini" src="${t.yetkili.foto}" alt="">` : '<span class="mini"></span>'}</td>
-      <td><b>${esc(yerAd(t))}</b><small>${esc(ulkeAd(t.ulke))}</small></td>
+      <td><b>${esc(yerAd(t))}</b><small>${esc(t.tur === 'bolge' ? 'Bölge temsilcisi · Türkiye' : 'İl temsilcisi · ' + ulkeAd(t.ulke))}</small></td>
       <td>${esc(t.yetkili && t.yetkili.ad)}<small>${esc(t.yetkili && t.yetkili.unvan)}</small></td>
       <td><small>${esc([t.yetkili?.eposta, t.yetkili?.telefon, t.yetkili?.instagram].filter(Boolean).join(' · '))}</small></td></tr>`).join('')
       : '<tr><td colspan="4" class="empty">Henüz temsilcilik yok. Haritada bir ile tıklayarak başla.</td></tr>';
@@ -72,16 +85,17 @@ export async function initContent(F, toast, authError) {
   $('#temList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) fillT(tems.find(t => t.id === tr.dataset.id)); });
 
   function setFotoT(v) { fotoT = v || ''; $('#tFotoPrev').innerHTML = fotoT ? `<img src="${fotoT}" alt="Önizleme">` : '<span>Fotoğraf yok</span>'; $('#tFotoDel').hidden = !fotoT; }
-  function newT() { editT = null; tf.reset(); $('#tUlke').value = 'TR'; syncIl(); setFotoT(''); $('#tDel').hidden = true; $('#temFormTitle').textContent = 'Yeni temsilci'; ctl.select(null); renderT(); }
+  function newT() { editT = null; tf.reset(); $('#tUlke').value = 'TR'; $('#tTur').value = 'il'; syncIl(); setFotoT(''); $('#tDel').hidden = true; $('#temFormTitle').textContent = 'Yeni temsilci'; ctl.select(null); renderT(); }
   function fillT(t) {
     if (!t) return;
     editT = t.id; const y = t.yetkili || {};
-    $('#tUlke').value = t.ulke; syncIl();
-    if (t.ulke === 'TR') $('#tIl').value = t.il || ''; else $('#tSehir').value = t.il || '';
+    $('#tUlke').value = t.ulke; $('#tTur').value = t.tur === 'bolge' ? 'bolge' : 'il'; syncIl();
+    if (t.tur === 'bolge') $('#tBolge').value = t.bolge || '';
+    else if (t.ulke === 'TR') $('#tIl').value = t.il || ''; else $('#tSehir').value = t.il || '';
     ['ad', 'unvan', 'eposta', 'telefon', 'instagram', 'linkedin', 'web'].forEach(k => $('#t' + k[0].toUpperCase() + k.slice(1)).value = y[k] || '');
     $('#tSira').value = t.sira || 0;
     setFotoT(y.foto); $('#tDel').hidden = false; $('#temFormTitle').textContent = 'Temsilciyi düzenle';
-    ctl.select({ ulke: t.ulke, il: t.il }); renderT();
+    ctl.select(t.tur === 'bolge' ? { ulke: 'TR', bolge: t.bolge } : { ulke: t.ulke, il: t.il }); renderT();
     tf.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   $('#tNew').addEventListener('click', newT);
@@ -94,21 +108,26 @@ export async function initContent(F, toast, authError) {
 
   tf.addEventListener('submit', async e => {
     e.preventDefault();
-    const ulke = $('#tUlke').value, il = ulke === 'TR' ? $('#tIl').value : $('#tSehir').value.trim();
+    const ulke = $('#tUlke').value, bolgeMi = isBolge(), bolge = bolgeMi ? $('#tBolge').value : '';
+    const il = bolgeMi ? '' : (ulke === 'TR' ? $('#tIl').value : $('#tSehir').value.trim());
     const v = id => $('#' + id).value.trim();
-    if (ulke === 'TR' && !il) return toast('İl seç.');
+    if (bolgeMi && !bolge) return toast('Bölge seç.');
+    if (!bolgeMi && ulke === 'TR' && !il) return toast('İl seç.');
     if (v('tAd').length < 3) return toast('Yetkilinin adını yaz.');
     if (v('tEposta') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('tEposta'))) return toast('E-posta geçersiz.');
     for (const k of ['tLinkedin', 'tWeb']) if (v(k) && !isUrl(v(k))) return toast('Bağlantılar https:// ile başlamalı.');
     const data = {
-      ulke, il,
+      ulke, il, tur: bolgeMi ? 'bolge' : 'il', bolge,
       yetkili: { ad: v('tAd'), unvan: v('tUnvan'), eposta: v('tEposta'), telefon: v('tTelefon'), instagram: v('tInstagram'), linkedin: v('tLinkedin'), web: v('tWeb'), foto: fotoT },
       sira: parseInt($('#tSira').value, 10) || 0,
       guncellendi: S.serverTimestamp()
     };
     const btn = $('#tSave'); btn.disabled = true;
     try {
-      if (editT) await S.updateDoc(S.doc(F.db, 'temsilcilikler', editT), data);
+      // Düzenlenen kaydın yeri (ülke/il/bölge) değiştiyse eskisinin üzerine yazma → yeni kayıt aç
+      const orig = editT ? tems.find(t => t.id === editT) : null;
+      const sameYer = orig && orig.ulke === data.ulke && (orig.il || '') === data.il && (orig.tur || 'il') === data.tur && (orig.bolge || '') === data.bolge;
+      if (editT && sameYer) await S.updateDoc(S.doc(F.db, 'temsilcilikler', editT), data);
       else { const r = await S.addDoc(S.collection(F.db, 'temsilcilikler'), { ...data, olusturuldu: S.serverTimestamp() }); editT = r.id; }
       toast('Temsilci kaydedildi'); $('#tDel').hidden = false; $('#temFormTitle').textContent = 'Temsilciyi düzenle';
     } catch (err) { toast(authError(err)); }
