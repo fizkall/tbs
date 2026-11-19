@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611192208';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611192210';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -70,7 +70,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611192208').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611192210').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -115,6 +115,7 @@ function render() {
 let map = null, layer = null;
 const norm = t => String(t || '').trim().toLocaleLowerCase('tr').replace(/\s+/g, ' ').replace(/^(il|şehir)\s*:\s*/, '');
 const where = il => {
+  if (norm(il) === 'kktc' || norm(il).includes('kıbrıs')) return ['kktc', [35.25, 33.6]];
   const Y = window.TBS_YERLER || {}, n = norm(il);
   if (Y[n]) return [n, Y[n]];
   const first = n.split(/[\s,/-]+/)[0];
@@ -122,13 +123,18 @@ const where = il => {
   const k = Object.keys(Y).find(k => n.includes(k));
   return k ? [k, Y[k]] : null;
 };
-function initMap() {
+async function initMap() {
   if (map || !window.L) return;
-  map = L.map('admMap', { worldCopyJump: true, scrollWheelZoom: false, minZoom: 2 }).setView([39, 35], 5);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; OpenStreetMap katkıcıları &copy; CARTO', subdomains: 'abcd', maxZoom: 18 }).addTo(map);
+  map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
+  try {
+    const { loadGeo } = await import('./harita.js?v=202611192210');
+    const { tr, dunya } = await loadGeo();
+    L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
+    L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);
+  } catch (e) { console.error(e); }
   layer = L.layerGroup().addTo(map);
   map.on('click', () => map.scrollWheelZoom.enable());
-  $('#mapWorld').addEventListener('click', () => map.setView([30, 20], 2));
+  $('#mapWorld').addEventListener('click', () => map.fitBounds([[-50, -165], [75, 190]]));
   $('#mapTr').addEventListener('click', () => map.setView([39, 35], 5));
   drawMap();
 }
