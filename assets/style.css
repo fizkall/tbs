@@ -330,3 +330,12 @@ section{position:relative;padding:130px 0}
 .contact{grid-template-columns:repeat(4,1fr)}
 @media (max-width:1100px){.contact{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:700px){.timeline li{grid-template-columns:1fr;gap:6px;padding-left:28px}.contact{grid-template-columns:1fr}}
+
+/* ---------- Katıl CTA ---------- */
+.join-cta h3{font-size:1.7rem;margin-bottom:8px}
+.join-cta>p{color:var(--muted);font-size:.95rem;margin-bottom:20px}
+.join-cta .ticks{list-style:none;margin:0 0 30px}
+.join-cta .ticks li{position:relative;padding:9px 0 9px 30px;border-bottom:1px solid var(--g2);font-weight:600;font-size:.95rem}
+.join-cta .ticks li::before{content:"";position:absolute;left:4px;top:15px;width:10px;height:10px;background:var(--red);transform:rotate(45deg)}
+.join-cta .btn-slant{margin-left:12px}
+.join-cta .alt-link a{color:var(--text)}
