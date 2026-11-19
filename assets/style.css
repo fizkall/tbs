@@ -2,7 +2,7 @@
    Türk Bilim Sevdalıları — ortak stil
    ========================================================== */
 :root{
-  --red:#ff1f1f; --red-d:#d60f0f;
+  --red:#e3242b; --red-d:#c01a20;
   --navy:#121726; --navy-2:#1b2236; --ink:#0d1018;
   --g1:#dfe1e6; --g2:#ecedf0; --g3:#f5f5f7; --white:#fff;
   --text:#121726; --muted:#5d6475; --line:#cfd2da;
@@ -48,7 +48,8 @@ h2{font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0 1.1rem}
 .site-head{position:absolute;inset:0 0 auto 0;z-index:40}
 .head-in{display:flex;align-items:flex-start;justify-content:space-between;padding-top:28px}
 .logo{display:flex;align-items:center;gap:12px}
-.logo svg{width:46px;height:46px}
+.logo svg{width:54px;height:45px;color:var(--navy)}
+.site-foot .logo svg{color:#fff}
 .logo span{font-weight:900;font-size:.62rem;letter-spacing:.2em;line-height:1.25;text-transform:uppercase}
 .menu{display:flex;gap:32px;margin:14px 0 0 56px;flex:1}
 .menu a{position:relative;font-weight:700;font-size:.8rem;padding-bottom:24px}
@@ -158,6 +159,7 @@ section{position:relative;padding:130px 0}
 .partner .pl{flex:none;width:64px;height:64px;display:grid;place-items:center;background:var(--navy);color:#fff;font-weight:900;font-size:1.3rem}
 .partner:hover .pl{background:var(--red)}
 .partner b{display:block;font-size:1.05rem}
+.plimg{flex:none;width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .partner span{font-size:.85rem;opacity:.7}
 
 /* ---------- Form ---------- */
@@ -316,3 +318,15 @@ section{position:relative;padding:130px 0}
   .reveal{opacity:1;transform:none}
   html{scroll-behavior:auto}
 }
+
+/* ---------- Timeline ---------- */
+.timeline{list-style:none;margin-top:50px;border-left:3px solid var(--navy);padding-left:0}
+.timeline li{position:relative;display:grid;grid-template-columns:200px 1fr;gap:30px;padding:26px 0 26px 36px;border-bottom:1px solid var(--line)}
+.timeline li:last-child{border-bottom:0}
+.timeline li::before{content:"";position:absolute;left:-9px;top:34px;width:15px;height:15px;background:var(--red);transform:rotate(45deg)}
+.timeline time{font-weight:900;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red);padding-top:4px}
+.timeline b{display:block;font-size:1.2rem;font-weight:800;letter-spacing:-.01em;margin-bottom:4px}
+.timeline p{color:var(--muted);font-size:.95rem;max-width:640px}
+.contact{grid-template-columns:repeat(4,1fr)}
+@media (max-width:1100px){.contact{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){.timeline li{grid-template-columns:1fr;gap:6px;padding-left:28px}.contact{grid-template-columns:1fr}}
