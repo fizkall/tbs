@@ -425,3 +425,18 @@ section{position:relative;padding:130px 0}
 .partner .pl.bm{background:#000}
 .partner:hover .pl.bm{background:#000}
 .partner .pl.bm svg{width:44px;height:44px}
+
+/* ---------- Yönetim / Genel başkanlık ---------- */
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,320px));gap:24px;margin-top:46px}
+.member{background:var(--white);position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.member:hover{transform:translateY(-5px);box-shadow:0 26px 46px -28px rgba(18,23,38,.5)}
+.m-ph{aspect-ratio:4/5;background:var(--navy);overflow:hidden;position:relative}
+.m-ph img{width:100%;height:100%;object-fit:cover;filter:grayscale(.15);transition:transform .6s,filter .4s}
+.member:hover .m-ph img{transform:scale(1.04);filter:none}
+.m-ini{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:5rem;letter-spacing:-.04em;background:radial-gradient(circle at 30% 25%,#26304a,var(--navy) 70%)}
+.m-ini::after{content:"";position:absolute;left:24px;bottom:24px;width:46px;height:6px;background:var(--red)}
+.m-b{padding:22px 24px 26px;border-top:4px solid var(--red)}
+.m-b small{display:block;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.m-b h3{font-size:1.45rem;margin-top:6px;letter-spacing:-.02em}
+.m-b p{color:var(--muted);font-size:.9rem;margin-top:6px}
+@media(max-width:640px){.team{grid-template-columns:1fr 1fr;gap:14px}.m-b{padding:16px}.m-b h3{font-size:1.1rem}.m-ini{font-size:3rem}}

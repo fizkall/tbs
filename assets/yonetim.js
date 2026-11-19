@@ -38,13 +38,17 @@ async function boot() {
     $$('.admEmail').forEach(e => e.textContent = u.email);
     const pw = u.providerData.some(p => p.providerId === 'password');
     if (pw && !u.emailVerified) { $('#deniedWhy').textContent = 'E-posta adresin doğrulanmamış. Google ile giriş yap ya da e-postandaki doğrulama bağlantısına tıkla.'; return view('admDenied'); }
-    if (!(await checkAdmin(F, u))) return view('admDenied');
+    if (!(await checkAdmin(F, u))) { $('#deniedWhy').innerHTML = `<b>${esc(u.email)}</b> yönetici listesinde değil.`; return view('admDenied'); }
     view('admApp'); listen();
   });
 }
 
 /* ---------- giriş ---------- */
-$('#lGoogle').addEventListener('click', async () => { $('#lMsg').textContent = ''; try { await googleLogin(F); } catch (e) { $('#lMsg').textContent = authError(e); } });
+$('#lGoogle').addEventListener('click', async () => {
+  $('#lMsg').textContent = '';
+  if (!F) { $('#lMsg').textContent = 'Firebase henüz yüklenmedi, birkaç saniye sonra tekrar dene.'; return; }
+  try { await googleLogin(F); } catch (e) { $('#lMsg').textContent = authError(e) + (e && e.code ? '' : ' ' + (e && e.message || '')); console.error(e); }
+});
 $('#lForm').addEventListener('submit', async e => {
   e.preventDefault(); $('#lMsg').textContent = '';
   try { await F.A.signInWithEmailAndPassword(F.auth, $('#lMail').value.trim(), $('#lPass').value); }
@@ -65,7 +69,11 @@ function listen() {
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
-    if (err && err.code === 'permission-denied') { unsub && unsub(); unsub = null; return view('admDenied'); }
+    if (err && err.code === 'permission-denied') {
+      unsub && unsub(); unsub = null;
+      $('#deniedWhy').innerHTML = `<b>${esc(F.auth.currentUser && F.auth.currentUser.email)}</b> ile giriş yapıldı ama Firestore başvuruları okumaya izin vermedi (permission-denied). Firestore kurallarının yayınlandığından emin ol.`;
+      return view('admDenied');
+    }
     $('#admList').innerHTML = `<tr><td colspan="7" class="empty">Liste yüklenemedi: ${esc(authError(err))}</td></tr>`;
   });
   initMap();

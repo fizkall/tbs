@@ -49,7 +49,10 @@ export function authError(e) {
     'auth/network-request-failed': 'İnternet bağlantısı yok gibi görünüyor.',
     'auth/unauthorized-domain': 'Bu alan adı Firebase’de yetkili değil (Authentication → Settings → Authorized domains).',
     'auth/account-exists-with-different-credential': 'Bu e-posta başka bir giriş yöntemiyle kayıtlı. O yöntemle giriş yap.',
-    'permission-denied': 'Bu işlem için yetkin yok.'
+    'permission-denied': 'Bu işlem için yetkin yok.',
+    'auth/operation-not-allowed': 'Bu giriş yöntemi Firebase’de kapalı (Authentication → Sign-in method).',
+    'auth/configuration-not-found': 'Firebase Authentication henüz etkinleştirilmemiş (Authentication → Get started).',
+    'auth/internal-error': 'Firebase giriş hatası. Sayfayı yenileyip tekrar dene.'
   };
   return m[c] || ('Bir hata oluştu' + (c ? ` (${c})` : '') + '. Tekrar dene.');
 }
