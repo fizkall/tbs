@@ -464,3 +464,8 @@ button.admin-link{font:inherit;font-size:.8rem;font-weight:700;color:inherit;cur
 #iosInstall ol{margin:14px 0 18px 1.2rem;color:var(--muted);line-height:1.7}
 #iosInstall ol b{font-size:inherit;color:var(--text)}
 #iosInstall button{width:100%;padding:13px;background:var(--navy);color:#fff;font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem}
+.rep-ph{position:relative;overflow:visible}
+.rep-ph img:not(.rep-flag){border-radius:50%}
+.rep-ph.badge{background:#fff;width:92px;height:92px;border-color:rgba(255,255,255,.25)}
+.rep-ph.badge .rep-badge{width:100%;height:100%;border-radius:50%}
+.rep-ph .rep-flag{position:absolute;right:-6px;bottom:-2px;width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--navy);background:#fff}

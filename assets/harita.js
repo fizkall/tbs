@@ -12,8 +12,8 @@ export const bolgeListesi = () => Object.keys(BOLGELER);
 export async function loadGeo() {
   if (geoCache) return geoCache;
   const [tr, dunya] = await Promise.all([
-    fetch(new URL('assets/geo/tr-iller.json?v=202611192244', document.baseURI)).then(r => r.json()),
-    fetch(new URL('assets/geo/dunya.json?v=202611192244', document.baseURI)).then(r => r.json())
+    fetch(new URL('assets/geo/tr-iller.json?v=202611192250', document.baseURI)).then(r => r.json()),
+    fetch(new URL('assets/geo/dunya.json?v=202611192250', document.baseURI)).then(r => r.json())
   ]);
   geoCache = { tr, dunya };
   return geoCache;
@@ -119,4 +119,33 @@ export async function createMap(el, opts = {}) {
     },
     fit
   };
+}
+
+
+/* ---------- Fotoğrafı olmayan temsilciler için TÜRK BİS rozeti ---------- */
+const MARK = '<defs><mask id="bdgM"><rect x="-20" y="-20" width="160" height="140" fill="#fff"/><circle cx="58" cy="46" r="42" fill="#000"/></mask></defs><circle cx="49" cy="50" r="46" fill="#e3242b" mask="url(#bdgM)"/><g fill="none" stroke="#3a3a3d" stroke-width="3.4"><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(22 76 50)"/><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(-24 76 50)"/><ellipse cx="76" cy="50" rx="36" ry="10.5" transform="rotate(78 76 50)"/></g><g fill="#3a3a3d"><circle cx="44" cy="37" r="4.4"/><circle cx="108" cy="37" r="4.4"/><circle cx="82" cy="85" r="4.4"/></g><path fill="#e3242b" d="M76 39.5l2.7 7.8h8.2l-6.6 4.8 2.5 7.9-6.8-4.9-6.8 4.9 2.5-7.9-6.6-4.8h8.2z"/>';
+const xesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function yerEtiketi(t) {
+  if (t.tur === 'bolge') return t.bolge + ' Bölgesi';
+  if (t.ulke === 'TR') return t.il || 'Türkiye';
+  return t.il || ulkeAd(t.ulke);
+}
+export function repBadge(t) {
+  const label = (t.tur === 'bolge' ? t.bolge : yerEtiketi(t)).toLocaleUpperCase('tr');
+  const sub = t.tur === 'bolge' ? 'BÖLGE TEMSİLCİLİĞİ' : (t.ulke === 'TR' ? 'İL TEMSİLCİLİĞİ' : 'TEMSİLCİLİK');
+  const w = Math.min(124, label.length * 10.5);
+  const fit = label.length * 10.5 > 124 ? ` textLength="${w}" lengthAdjust="spacingAndGlyphs"` : '';
+  return `<svg class="rep-badge" viewBox="0 0 200 200" role="img" aria-label="TÜRK BİS ${xesc(yerEtiketi(t))}">
+    <circle cx="100" cy="100" r="100" fill="#fff"/>
+    <g transform="translate(56 26) scale(.74)">${MARK}</g>
+    <text x="100" y="122" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="27"><tspan fill="#e3242b">TÜRK</tspan> <tspan fill="#3a3a3d">BİS</tspan></text>
+    <line x1="34" y1="133" x2="60" y2="133" stroke="#e3242b" stroke-width="2"/><line x1="140" y1="133" x2="166" y2="133" stroke="#e3242b" stroke-width="2"/>
+    <text x="100" y="152" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="16" fill="#3a3a3d"${fit}>${xesc(label)}</text>
+    <text x="100" y="168" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="700" font-size="8.5" letter-spacing="1.2" fill="#e3242b">${sub}</text>
+  </svg>`;
+}
+/* Yabancı ülke bayrağı (flagcdn) — KKTC/özel kodlar için yok */
+export function flagUrl(a2) {
+  if (!a2 || a2 === 'TR' || a2.length !== 2) return '';
+  return `https://flagcdn.com/w80/${a2.toLowerCase()}.png`;
 }

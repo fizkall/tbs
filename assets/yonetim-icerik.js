@@ -1,5 +1,5 @@
 /* TBS Yönetim — Temsilcilikler (harita) ve Bizden Haberler editörleri */
-import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi } from './harita.js?v=202611192244';
+import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi, repBadge, flagUrl } from './harita.js?v=202611192250';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -76,7 +76,7 @@ export async function initContent(F, toast, authError) {
     ctl.setData(tems);
     $('#temCount').textContent = `${tems.length} temsilci · ${new Set(tems.filter(t => t.ulke === 'TR' && t.tur !== 'bolge').map(t => t.il)).size} il · ${new Set(tems.filter(t => t.tur === 'bolge').map(t => t.bolge)).size} bölge · ${new Set(tems.map(t => t.ulke)).size} ülke`;
     $('#temList').innerHTML = tems.length ? tems.map(t => `<tr data-id="${esc(t.id)}" tabindex="0" class="${editT === t.id ? 'on' : ''}">
-      <td>${t.yetkili && t.yetkili.foto ? `<img class="mini" src="${t.yetkili.foto}" alt="">` : '<span class="mini"></span>'}</td>
+      <td><span class="mini-wrap">${t.yetkili && t.yetkili.foto ? `<img class="mini" src="${t.yetkili.foto}" alt="">` : `<span class="mini badge">${repBadge(t)}</span>`}${flagUrl(t.ulke) ? `<img class="mini-flag" src="${flagUrl(t.ulke)}" alt="">` : ''}</span></td>
       <td><b>${esc(yerAd(t))}</b><small>${esc(t.tur === 'bolge' ? 'Bölge temsilcisi · Türkiye' : 'İl temsilcisi · ' + ulkeAd(t.ulke))}</small></td>
       <td>${esc(t.yetkili && t.yetkili.ad)}<small>${esc(t.yetkili && t.yetkili.unvan)}</small></td>
       <td><small>${esc([t.yetkili?.eposta, t.yetkili?.telefon, t.yetkili?.instagram].filter(Boolean).join(' · '))}</small></td></tr>`).join('')
@@ -84,7 +84,13 @@ export async function initContent(F, toast, authError) {
   }
   $('#temList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) fillT(tems.find(t => t.id === tr.dataset.id)); });
 
-  function setFotoT(v) { fotoT = v || ''; $('#tFotoPrev').innerHTML = fotoT ? `<img src="${fotoT}" alt="Önizleme">` : '<span>Fotoğraf yok</span>'; $('#tFotoDel').hidden = !fotoT; }
+  function setFotoT(v) { fotoT = v || ''; $('#tFotoPrev').innerHTML = fotoT ? `<img src="${fotoT}" alt="Önizleme">` : previewBadge(); $('#tFotoDel').hidden = !fotoT; }
+  function previewBadge() {
+    const ulke = $('#tUlke').value, bolgeMi = isBolge();
+    const t = { ulke, tur: bolgeMi ? 'bolge' : 'il', bolge: $('#tBolge').value, il: ulke === 'TR' ? $('#tIl').value : $('#tSehir').value.trim() };
+    return repBadge(t);
+  }
+  ['#tUlke', '#tTur', '#tIl', '#tBolge', '#tSehir'].forEach(id => $(id).addEventListener('input', () => { if (!fotoT) $('#tFotoPrev').innerHTML = previewBadge(); }));
   function newT() { editT = null; tf.reset(); $('#tUlke').value = 'TR'; $('#tTur').value = 'il'; syncIl(); setFotoT(''); $('#tDel').hidden = true; $('#temFormTitle').textContent = 'Yeni temsilci'; ctl.select(null); renderT(); }
   function fillT(t) {
     if (!t) return;

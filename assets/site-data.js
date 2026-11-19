@@ -1,5 +1,5 @@
 /* TBS — herkese açık dinamik içerik: temsilcilik haritası + Bizden Haberler */
-import { fb, ready } from './fb.js?v=202611192244';
+import { fb, ready } from './fb.js?v=202611192250';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,6 +8,7 @@ const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base
 const trDate = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 
 let F = null;
+let repBadge = () => '', flagUrl = () => '';
 async function getF() { if (!ready()) return null; if (!F) F = await fb(); return F; }
 
 /* ================= HARİTA ================= */
@@ -32,7 +33,7 @@ function personCard(t) {
   const img = safeImg(y.foto);
   const initials = (y.ad || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toLocaleUpperCase('tr');
   return `<article class="rep">
-    <div class="rep-ph">${img ? `<img src="${img}" alt="${esc(y.ad)} fotoğrafı" loading="lazy">` : `<span aria-hidden="true">${esc(initials)}</span>`}</div>
+    <div class="rep-ph${img ? '' : ' badge'}">${img ? `<img src="${img}" alt="${esc(y.ad)} fotoğrafı" loading="lazy">` : repBadge(t)}${flagUrl(t.ulke) ? `<img class="rep-flag" src="${flagUrl(t.ulke)}" alt="${esc(t.ulke)} bayrağı" loading="lazy">` : ''}</div>
     <div class="rep-b"><small>${esc(t.tur === 'bolge' ? t.bolge + ' Bölgesi · ' : (t.il ? t.il + ' · ' : ''))}${esc(y.unvan || (t.tur === 'bolge' ? 'Bölge Temsilcisi' : 'Temsilci'))}</small><b>${esc(y.ad)}</b><div class="rep-c">${contactLinks(y)}</div></div>
   </article>`;
 }
@@ -40,7 +41,8 @@ function personCard(t) {
 async function initHarita() {
   const el = $('#tbsMap'); if (!el) return;
   const panel = $('#hPanel');
-  const { createMap, ulkeAd, bolgeOf } = await import('./harita.js?v=202611192244');
+  const H = await import('./harita.js?v=202611192250');
+  const { createMap, ulkeAd, bolgeOf } = H; repBadge = H.repBadge; flagUrl = H.flagUrl;
   let list = [];
   const ctl = await createMap(el, {
     onIl: il => showIl(il),
