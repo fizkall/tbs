@@ -35,7 +35,7 @@ async function onUser(u) {
   if (isPassword && !u.emailVerified) { $('#vEmail').textContent = u.email; show('verify'); return; }
   show('loading');
   // Yönetici hesabıyla girildiyse otomatik olarak yönetim paneline geç (?basvuru ile atlanabilir)
-  if (!new URLSearchParams(location.search).has('basvuru') && await checkAdmin(F, u)) { location.replace('/yonetim'); return; }
+  if (!new URLSearchParams(location.search).has('basvuru') && await checkAdmin(F, u)) { location.replace('yonetim'); return; }
   try {
     const snap = await F.F.getDoc(F.F.doc(F.db, 'basvurular', u.uid));
     if (snap.exists()) { renderAlready(snap.data()); show('already'); return; }
@@ -81,7 +81,7 @@ $('#gEmailForm').addEventListener('submit', async e => {
   try {
     if (reg) {
       const cred = await F.A.createUserWithEmailAndPassword(F.auth, mail, pw);
-      await F.A.sendEmailVerification(cred.user, { url: location.origin + '/basvuru' });
+      await F.A.sendEmailVerification(cred.user, { url: new URL('basvuru', location.href).href });
     } else {
       await F.A.signInWithEmailAndPassword(F.auth, mail, pw);
     }
@@ -97,7 +97,7 @@ $('#gForgot').addEventListener('click', async () => {
 });
 
 $('#vResend').addEventListener('click', async () => {
-  try { await F.A.sendEmailVerification(user, { url: location.origin + '/basvuru' }); msg($('#vMsg'), 'Doğrulama e-postası tekrar gönderildi. Spam klasörünü de kontrol et.', true); }
+  try { await F.A.sendEmailVerification(user, { url: new URL('basvuru', location.href).href }); msg($('#vMsg'), 'Doğrulama e-postası tekrar gönderildi. Spam klasörünü de kontrol et.', true); }
   catch (e) { msg($('#vMsg'), authError(e)); }
 });
 $('#vCheck').addEventListener('click', async () => {
@@ -278,7 +278,7 @@ async function submit() {
   if (window.TBS_GFORM_MIRROR) { try { await fetch(GFORM, { method: 'POST', mode: 'no-cors', body: gf }); } catch (e) {} }
   try { localStorage.setItem('tbs-last-name', (data.ad.split(/\s+/)[0] || '')); } catch (e) {}
   store.clear();
-  location.href = '/tesekkurler';
+  location.href = 'tesekkurler';
 }
 
 boot();

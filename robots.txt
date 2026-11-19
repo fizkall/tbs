@@ -4,4 +4,4 @@ Disallow: /tesekkurler
 Disallow: /404
 Disallow: /yonetim
 
-Sitemap: https://turkbis-6e962.web.app/sitemap.xml
+Sitemap: https://fizkall.github.io/tbs/sitemap.xml

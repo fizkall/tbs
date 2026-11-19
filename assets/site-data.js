@@ -57,7 +57,7 @@ async function initHarita() {
       <p>Kırmızıyla boyalı yerlerde TBS temsilciliği var. Temsilcinin bilgilerini görmek için haritada bir ${ctl.mode === 'tr' ? 'ile' : 'ülkeye'} tıkla.</p>`;
   }
   function empty(where) {
-    return `<p>${esc(where)} için henüz bir temsilcimiz yok.</p><p class="h-cta">TBS'yi şehrine sen getirmek ister misin?</p><a class="btn-slant" href="/basvuru">Temsilci Ol</a>`;
+    return `<p>${esc(where)} için henüz bir temsilcimiz yok.</p><p class="h-cta">TBS'yi şehrine sen getirmek ister misin?</p><a class="btn-slant" href="basvuru">Temsilci Ol</a>`;
   }
   function showIl(il) {
     const items = list.filter(t => t.ulke === 'TR' && t.il === il);
@@ -89,7 +89,7 @@ async function initHarita() {
 function newsCard(n) {
   const img = safeImg(n.foto);
   return `<article class="news-card reveal in">
-    <a href="/haberler#${esc(n.id)}" class="nc-link" data-news="${esc(n.id)}" aria-label="${esc(n.baslik)} — haberi oku">
+    <a href="haberler#${esc(n.id)}" class="nc-link" data-news="${esc(n.id)}" aria-label="${esc(n.baslik)} — haberi oku">
       <div class="nc-img">${img ? `<img src="${img}" alt="" loading="lazy">` : '<span class="nc-ph" aria-hidden="true">TBS</span>'}</div>
       <div class="nc-b"><time>${esc(trDate(n.tarih))}</time><h3>${esc(n.baslik)}</h3><p>${esc(n.ozet)}</p><span class="nc-more">Devamını oku →</span></div>
     </a></article>`;
@@ -113,17 +113,17 @@ function openNews(n) {
     ${links.length ? `<div class="nm-links">${links.map(l => `<a class="btn-line" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.ad || new URL(l.url).hostname)} ↗</a>`).join('')}</div>` : ''}
     <button type="button" class="nm-share btn-line" data-id="${esc(n.id)}">Bağlantıyı kopyala</button></div></article>`;
   m.querySelector('.nm-share').onclick = async e => {
-    const url = location.origin + '/haberler#' + n.id;
+    const url = new URL('haberler#' + n.id, location.href).href;
     try { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopyalandı ✓'; } catch (err) { e.target.textContent = url; }
   };
   m.classList.add('open'); document.body.style.overflow = 'hidden';
-  if (location.pathname.startsWith('/haberler') && location.hash !== '#' + n.id) history.replaceState(null, '', '#' + n.id);
+  if (/\/haberler(\.html)?$/.test(location.pathname) && location.hash !== '#' + n.id) history.replaceState(null, '', '#' + n.id);
   m.querySelector('.nm-x').focus();
 }
 function closeNews() {
   const m = $('#newsModal'); if (!m) return;
   m.classList.remove('open'); document.body.style.overflow = '';
-  if (location.pathname.startsWith('/haberler') && location.hash) history.replaceState(null, '', location.pathname);
+  if (/\/haberler(\.html)?$/.test(location.pathname) && location.hash) history.replaceState(null, '', location.pathname);
 }
 
 async function initHaberler() {
@@ -147,7 +147,7 @@ async function initHaberler() {
     e.preventDefault(); const n = news.find(x => x.id === a.dataset.news); if (n) openNews(n);
   });
   const fromHash = () => { const id = location.hash.slice(1); const n = id && news.find(x => x.id === id); if (n) openNews(n); };
-  if (location.pathname.startsWith('/haberler')) { fromHash(); window.addEventListener('hashchange', fromHash); }
+  if (/\/haberler(\.html)?$/.test(location.pathname)) { fromHash(); window.addEventListener('hashchange', fromHash); }
 }
 
 initHaberler();

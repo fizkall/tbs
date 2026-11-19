@@ -5,8 +5,8 @@ let geoCache = null;
 export async function loadGeo() {
   if (geoCache) return geoCache;
   const [tr, dunya] = await Promise.all([
-    fetch('/assets/geo/tr-iller.json').then(r => r.json()),
-    fetch('/assets/geo/dunya.json').then(r => r.json())
+    fetch(new URL('assets/geo/tr-iller.json', document.baseURI)).then(r => r.json()),
+    fetch(new URL('assets/geo/dunya.json', document.baseURI)).then(r => r.json())
   ]);
   geoCache = { tr, dunya };
   return geoCache;
@@ -22,7 +22,7 @@ export function ulkeListesi(dunya) {
     .filter((x, i, arr) => arr.findIndex(y => y.a2 === x.a2) === i)
     .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
 }
-export const ilListesi = tr => tr.features.map(f => f.properties.il).sort((a, b) => a.localeCompare(b, 'tr'));
+export const ilListesi = tr => tr.features.filter(f => !f.properties.bg).map(f => f.properties.il).sort((a, b) => a.localeCompare(b, 'tr'));
 
 /*
  * createMap(el, opts)
@@ -38,6 +38,7 @@ export async function createMap(el, opts = {}) {
   let active = { il: new Set(), ulke: new Set() }, sel = null, mode = 'tr';
 
   const ilStyle = f => {
+    if (f.properties.bg) return { color: '#ffffff', weight: 1, fillColor: '#e7e9ee', fillOpacity: 1, interactive: false };
     const on = active.il.has(f.properties.il), s = sel && sel.ulke === 'TR' && sel.il === f.properties.il;
     return { color: s ? NAVY : '#ffffff', weight: s ? 2.5 : 1, fillColor: on ? (s ? RED_D : RED) : '#d5d8df', fillOpacity: on ? 0.92 : (s ? 0.9 : 1) };
   };
@@ -48,6 +49,7 @@ export async function createMap(el, opts = {}) {
   const trLayer = L.geoJSON(tr, {
     style: ilStyle,
     onEachFeature: (f, l) => {
+      if (f.properties.bg) { l.options.interactive = false; return; }
       l.bindTooltip(() => f.properties.il + (active.il.has(f.properties.il) ? ' · temsilcilik var' : ''), { sticky: true, direction: 'top', className: 'tbs-tip' });
       l.on({
         mouseover: e => e.target.setStyle({ weight: 2, color: NAVY }),
@@ -65,7 +67,7 @@ export async function createMap(el, opts = {}) {
         mouseout: e => wLayer.resetStyle(e.target),
         click: () => {
           const a2 = f.properties.a2;
-          if (a2 === 'TR' && opts.drillTR !== false) { setMode('tr'); opts.onMode && opts.onMode('tr'); return; }
+          if ((a2 === 'TR' || a2 === 'CY-N') && opts.drillTR !== false) { setMode('tr'); opts.onMode && opts.onMode('tr'); if (a2 === 'CY-N') { sel = { ulke: 'TR', il: 'KKTC' }; trLayer.setStyle(ilStyle); opts.onIl && opts.onIl('KKTC'); } return; }
           sel = { ulke: a2 }; wLayer.setStyle(ulkeStyle); opts.onUlke && opts.onUlke(a2);
         }
       });
@@ -74,7 +76,7 @@ export async function createMap(el, opts = {}) {
 
   function fit() {
     if (mode === 'tr') map.fitBounds(trLayer.getBounds(), { padding: [10, 10] });
-    else map.fitBounds([[-55, -170], [75, 180]]);
+    else map.fitBounds([[-50, -165], [75, 190]]);
   }
   function setMode(m) {
     mode = m;
@@ -91,14 +93,14 @@ export async function createMap(el, opts = {}) {
     get mode() { return mode; },
     setData(list) {
       active = { il: new Set(), ulke: new Set() };
-      list.forEach(t => { active.ulke.add(t.ulke); if (t.ulke === 'TR' && t.il) active.il.add(t.il); });
+      list.forEach(t => { active.ulke.add(t.ulke); if (t.ulke === 'TR' && t.il) active.il.add(t.il); if (t.ulke === 'TR' && t.il === 'KKTC') active.ulke.add('CY-N'); });
       trLayer.setStyle(ilStyle); wLayer.setStyle(ulkeStyle);
     },
     select(s) {
       sel = s;
       trLayer.setStyle(ilStyle); wLayer.setStyle(ulkeStyle);
       if (s && s.ulke === 'TR' && s.il && mode === 'tr') {
-        trLayer.eachLayer(l => { if (l.feature.properties.il === s.il) map.fitBounds(l.getBounds(), { maxZoom: 7, padding: [40, 40] }); });
+        trLayer.eachLayer(l => { if (!l.feature.properties.bg && l.feature.properties.il === s.il) map.fitBounds(l.getBounds(), { maxZoom: 7, padding: [40, 40] }); });
       }
     },
     fit

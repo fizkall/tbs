@@ -174,7 +174,7 @@
         const j = await r.json().catch(() => ({}));
         if (!r.ok || j.success === 'false' || j.success === false) throw new Error(j.message || 'Sunucu hatası');
         store.set('tbs-last-name', data.ad.split(' ')[0]);
-        window.location.href = '/tesekkurler';
+        window.location.href = 'tesekkurler';
       } catch (err) {
         status.textContent = err.name === 'AbortError'
           ? 'Bağlantı zaman aşımına uğradı. İnternetini kontrol edip tekrar dene.'
