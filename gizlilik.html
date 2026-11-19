@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gizlilik ve Çerez Politikası — Türk Bilim Sevdalıları</title>
 <meta name="description" content="Türk Bilim Sevdalıları web sitesinde kişisel verilerin nasıl işlendiğine dair gizlilik politikası, KVKK aydınlatma metni ve çerez politikası.">
-<link rel="canonical" href="https://tbs.vercel.app/gizlilik">
+<link rel="canonical" href="https://turkbis-6e962.web.app/gizlilik">
 <meta name="theme-color" content="#121726">
 <meta name="robots" content="index, follow">
 <meta property="og:type" content="website">
@@ -13,15 +13,15 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:title" content="Gizlilik ve Çerez Politikası — Türk Bilim Sevdalıları">
 <meta property="og:description" content="Türk Bilim Sevdalıları web sitesinde kişisel verilerin nasıl işlendiğine dair gizlilik politikası, KVKK aydınlatma metni ve çerez politikası.">
-<meta property="og:url" content="https://tbs.vercel.app/gizlilik">
-<meta property="og:image" content="https://tbs.vercel.app/og-image.png">
+<meta property="og:url" content="https://turkbis-6e962.web.app/gizlilik">
+<meta property="og:image" content="https://turkbis-6e962.web.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Türk Bilim Sevdalıları — Bilimin ışığında düşünen ve üreten gençler">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gizlilik ve Çerez Politikası — Türk Bilim Sevdalıları">
 <meta name="twitter:description" content="Türk Bilim Sevdalıları web sitesinde kişisel verilerin nasıl işlendiğine dair gizlilik politikası, KVKK aydınlatma metni ve çerez politikası.">
-<meta name="twitter:image" content="https://tbs.vercel.app/og-image.png">
+<meta name="twitter:image" content="https://turkbis-6e962.web.app/og-image.png">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -79,7 +79,8 @@
 <h2>3. KVKK kapsamındaki hakların</h2>
 <p>KVKK m.11 kapsamındaki haklarına ilişkin taleplerini <a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a> adresine iletebilirsin. Hakların tam listesi için <a href="/kvkk#m9">KVKK Aydınlatma Metni — 9. madde</a>’ye bakabilirsin.</p>
 <h2 id="cerezler">4. Çerezler ve analitik</h2>
-<p>Sitemiz, zorunlu olarak yalnızca tercihini hatırlamak için tarayıcında küçük bir kayıt (localStorage) tutar. Onay verirsen, ziyaret sayılarını anlamak için <b>Vercel Web Analytics</b> çalışır. Bu araç çerez kullanmaz, IP adresini saklamaz ve seni kişisel olarak tanımlamaz; yalnızca sayfa görüntüleme, ülke, cihaz türü gibi anonim istatistikler üretir.</p>
+<p>Sitemiz, zorunlu olarak yalnızca tercihini hatırlamak için tarayıcında küçük bir kayıt (localStorage) tutar. Onay verirsen, ziyaret sayılarını anlamak için <b>Google Analytics</b> (Firebase) çalışır. Bu araç analiz çerezleri kullanır; IP adresin anonimleştirilir ve yalnızca sayfa görüntüleme, ülke, cihaz türü gibi toplu istatistikler üretilir. Onay vermezsen hiçbir analiz çerezi yüklenmez.</p>
+<p>Başvuru ve yönetici girişi için Firebase Authentication oturum bilgisini tarayıcında saklar; bu, girişin çalışması için zorunludur.</p>
 <p>Tercihini dilediğin zaman sayfa altındaki <a href="#" class="cookie-reset">Çerez tercihleri</a> bağlantısından değiştirebilirsin.</p>
 <h2>5. Üçüncü taraf bağlantılar</h2>
 <p>Sitemizde Instagram, Google Forms ve partner kuruluşlarımızın sitelerine bağlantılar bulunur. Bu sitelerin gizlilik uygulamalarından sorumlu değiliz; Google Forms üzerinden yapılan tam üyelik başvurusu, formda yer alan ayrı aydınlatma metnine tabidir.</p>
@@ -110,9 +111,10 @@
 </footer>
 <div id="cookie" role="dialog" aria-live="polite" aria-label="Çerez bildirimi">
  <b>Çerez tercihin</b>
- <p>Siteyi geliştirmek için anonim ziyaret istatistikleri tutuyoruz. Kişisel veri toplamayız; detaylar <a href="/gizlilik#cerezler">Gizlilik Politikası</a>'nda.</p>
+ <p>Siteyi geliştirmek için Google Analytics ile ziyaret istatistikleri tutmak istiyoruz. Onay verirsen analiz çerezleri yüklenir; detaylar <a href="/gizlilik#cerezler">Gizlilik Politikası</a>'nda.</p>
  <div class="ck-btns"><button class="ck-no">Reddet</button><button class="ck-yes">Kabul Et</button></div>
 </div>
+<script src="/assets/firebase-config.js"></script>
 <script src="/assets/main.js" defer></script>
 </body>
 </html>

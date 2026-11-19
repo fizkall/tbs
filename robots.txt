@@ -4,4 +4,4 @@ Disallow: /tesekkurler
 Disallow: /404
 Disallow: /yonetim
 
-Sitemap: https://tbs.vercel.app/sitemap.xml
+Sitemap: https://turkbis-6e962.web.app/sitemap.xml

@@ -92,11 +92,16 @@
   const CK = 'tbs-cookie-consent';
   const loadAnalytics = () => {
     if (window.__tbsAnalytics) return;
+    const id = window.TBS_FIREBASE && window.TBS_FIREBASE.measurementId;
+    if (!id) return;
     window.__tbsAnalytics = true;
-    // Vercel Web Analytics (çerezsiz, anonim) — sadece onay sonrası yüklenir
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    // Google Analytics 4 (Firebase) — yalnızca çerez onayı sonrası, IP anonim
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date());
+    gtag('config', id, { anonymize_ip: true });
     const s = document.createElement('script');
-    s.defer = true; s.src = '/_vercel/insights/script.js';
+    s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
     document.head.appendChild(s);
   };
   const cookie = $('#cookie');
