@@ -26,10 +26,15 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TBS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="application-name" content="TBS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202611192233">
+<link rel="stylesheet" href="assets/style.css?v=202611192244">
 <style>.toc{background:var(--g3);padding:24px 28px;margin:24px 0 10px}.toc b{display:block;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}.toc ol{columns:2;padding-left:1.2rem;font-size:.92rem}.toc a{color:var(--text);font-weight:600;text-decoration:none}.toc a:hover{color:var(--red)}.legal h2{scroll-margin-top:20px}.legal ul.checks{list-style:none;padding-left:0}.legal ul.checks li::before{content:"☐ ";font-weight:700}@media(max-width:600px){.toc ol{columns:1}}</style>
 </head>
 <body>
@@ -67,7 +72,7 @@
   <a href="basvuru"><small>07</small>Başvuru</a>
   <a href="./#iletisim"><small>08</small>İletişim</a>
  </nav>
- <div class="ov-foot"><a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a><a href="https://instagram.com/turkbis1919" target="_blank" rel="noopener">@turkbis1919</a></div>
+ <div class="ov-foot"><button type="button" class="js-install ov-install" hidden>⤓ Uygulamayı yükle</button><a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a><a href="https://instagram.com/turkbis1919" target="_blank" rel="noopener">@turkbis1919</a></div>
 </div>
 
 <main id="main">
@@ -83,7 +88,7 @@
    </div>
    <div><h4>Topluluk</h4><ul><li><a href="./#hakkimizda">Hakkımızda</a></li><li><a href="./#ekip">Yönetim</a></li><li><a href="./#ne-yapiyoruz">Amaçlarımız</a></li><li><a href="haberler">Bizden Haberler</a></li><li><a href="./#harita">Temsilcilikler</a></li><li><a href="./#faaliyetler">Faaliyetler</a></li><li><a href="./#partnerler">Partnerler</a></li><li><a href="./#katil">Aramıza Katıl</a></li></ul></div>
    <div><h4>İletişim</h4><ul><li><a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a></li><li><a href="https://instagram.com/turkbis1919" target="_blank" rel="noopener">Instagram @turkbis1919</a></li><li><a href="https://instagram.com/turkbiscommunity" target="_blank" rel="noopener">Instagram @turkbiscommunity</a></li><li><a href="basvuru">Üyelik başvurusu</a></li></ul></div>
-   <div><h4>Yasal</h4><ul><li><a href="kvkk">KVKK Aydınlatma Metni</a></li><li><a href="gizlilik">Gizlilik ve Çerez Politikası</a></li><li><a href="kullanim-kosullari">Kullanım Koşulları</a></li><li><a href="#" class="cookie-reset">Çerez tercihleri</a></li><li><a href="yonetim" class="admin-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 018 0v4"/></svg> Yönetici girişi</a></li></ul></div>
+   <div><h4>Yasal</h4><ul><li><a href="kvkk">KVKK Aydınlatma Metni</a></li><li><a href="gizlilik">Gizlilik ve Çerez Politikası</a></li><li><a href="kullanim-kosullari">Kullanım Koşulları</a></li><li><a href="#" class="cookie-reset">Çerez tercihleri</a></li><li><button type="button" class="admin-link js-install" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg> Uygulamayı yükle</button></li><li><a href="yonetim" class="admin-link"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10"/><path d="M8 11V7a4 4 0 018 0v4"/></svg> Yönetici girişi</a></li></ul></div>
   </div>
   <div class="foot-partner">
    <div class="fp-label">TBS <span aria-hidden="true">|</span> Dijital Çözüm Ortağı</div>
@@ -102,7 +107,7 @@
  <p>Siteyi geliştirmek için Google Analytics ile ziyaret istatistikleri tutmak istiyoruz. Onay verirsen analiz çerezleri yüklenir; detaylar <a href="gizlilik#cerezler">Gizlilik Politikası</a>'nda.</p>
  <div class="ck-btns"><button class="ck-no">Reddet</button><button class="ck-yes">Kabul Et</button></div>
 </div>
-<script src="assets/firebase-config.js?v=202611192233"></script>
-<script src="assets/main.js?v=202611192233" defer></script>
+<script src="assets/firebase-config.js?v=202611192244"></script>
+<script src="assets/main.js?v=202611192244" defer></script>
 </body>
 </html>

@@ -455,3 +455,12 @@ section{position:relative;padding:130px 0}
 .h-legend i{width:14px;height:14px;display:inline-block}
 .h-legend .l1{background:#e3242b}.h-legend .l2{background:#f3a6a9}.h-legend .l3{background:#d5d8df}
 .h-sub{margin:18px 0 0!important;font-size:.72rem!important;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.5)!important}
+button.admin-link{font:inherit;font-size:.8rem;font-weight:700;color:inherit;cursor:pointer;background:none}
+.ov-install{color:#fff;font-weight:800;border:1px solid rgba(255,255,255,.3);padding:8px 14px}
+#iosInstall{position:fixed;inset:0;z-index:200;background:rgba(13,16,24,.6);display:none;align-items:flex-end;justify-content:center;padding:16px}
+#iosInstall.open{display:flex}
+#iosInstall .ii-box{background:#fff;color:var(--text);max-width:420px;width:100%;padding:26px 24px;border-top:6px solid var(--red)}
+#iosInstall b{font-size:1.1rem}
+#iosInstall ol{margin:14px 0 18px 1.2rem;color:var(--muted);line-height:1.7}
+#iosInstall ol b{font-size:inherit;color:var(--text)}
+#iosInstall button{width:100%;padding:13px;background:var(--navy);color:#fff;font-weight:800;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem}

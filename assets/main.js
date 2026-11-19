@@ -192,3 +192,33 @@
   /* ---------- Yıl ---------- */
   $$('.year').forEach(el => el.textContent = new Date().getFullYear());
 })();
+
+/* ---------- Uygulama olarak yükle (PWA) ---------- */
+(() => {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  const btns = [...document.querySelectorAll('.js-install')];
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  let deferred = null;
+  const show = on => btns.forEach(b => b.hidden = !on);
+  if (standalone) return;
+  if (ios) show(true);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; show(true); });
+  window.addEventListener('appinstalled', () => { deferred = null; show(false); });
+  const iosHelp = () => {
+    let m = document.getElementById('iosInstall');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'iosInstall'; m.setAttribute('role', 'dialog');
+      m.innerHTML = '<div class="ii-box"><b>Ana ekrana ekle</b><ol><li>Safari’de alttaki <span class="ii-ic">⬆︎</span> <b>Paylaş</b> düğmesine dokun.</li><li><b>Ana Ekrana Ekle</b>’yi seç.</li><li>Sağ üstte <b>Ekle</b>’ye dokun.</li></ol><button type="button">Tamam</button></div>';
+      m.addEventListener('click', e => { if (e.target === m || e.target.tagName === 'BUTTON') m.classList.remove('open'); });
+      document.body.appendChild(m);
+    }
+    m.classList.add('open');
+  };
+  btns.forEach(b => b.addEventListener('click', async () => {
+    if (deferred) { deferred.prompt(); const r = await deferred.userChoice.catch(() => null); deferred = null; if (r && r.outcome === 'accepted') show(false); }
+    else if (ios) iosHelp();
+  }));
+})();
