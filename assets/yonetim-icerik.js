@@ -1,5 +1,5 @@
 /* TBS Yönetim — Temsilcilikler (harita) ve Bizden Haberler editörleri */
-import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi } from './harita.js';
+import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi } from './harita.js?v=202611192206';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
