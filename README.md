@@ -1,17 +1,25 @@
-# Türk Bilim Sevdalıları (TBS)
+# Türk Bilim Sevdalıları (TBS) — Web Sitesi
 
-2025'te kurulan gönüllü bilim, düşünce ve gençlik topluluğu Türk Bilim Sevdalıları'nın resmi web sitesi.
+Gönüllü bilim, düşünce ve gençlik topluluğu TBS'nin statik web sitesi. Build adımı yok; Vercel'e doğrudan bağlanır.
 
-## Yapı
-- `index.html` — tek dosyalık site (HTML + CSS + JS, harici bağımlılık yok; yalnızca Google Fonts)
-- Bölümler: Ana Sayfa, Hakkımızda, Değerler, Ne Yapıyoruz, Çalışma Alanları, Partnerler, Katıl, İletişim
+## Dosyalar
+| Dosya | Açıklama |
+|---|---|
+| `index.html` | Ana sayfa (hero, hakkımızda, değerler, faaliyetler, çalışma alanları, partnerler, ön başvuru formu, iletişim) |
+| `404.html` | Özel 404 sayfası (Vercel otomatik kullanır) |
+| `tesekkurler.html` | Form gönderimi sonrası teşekkür sayfası |
+| `gizlilik.html` | Gizlilik Politikası + KVKK Aydınlatma Metni + Çerez Politikası |
+| `kullanim-kosullari.html` | Kullanım Koşulları |
+| `assets/style.css`, `assets/main.js` | Ortak stil ve script |
+| `robots.txt`, `sitemap.xml` | SEO |
+| `og-image.png` | Open Graph paylaşım görseli (1200×630) |
+| `favicon.ico/.svg`, `apple-touch-icon.png`, `icon-*.png`, `site.webmanifest` | Favicon seti / PWA |
+| `vercel.json` | Temiz URL'ler + HTTPS (HSTS) ve güvenlik başlıkları |
 
-## Yayınlama
-Statik site — Vercel / GitHub Pages üzerinde build adımı olmadan çalışır.
-
-## Bağlantılar
-- Üyelik formu: https://forms.gle/gG6pLiDmpm16TEzF8
-- Instagram: https://instagram.com/turkbis1919
-- E-posta: turkbisder@gmail.com
+## Kurulumdan sonra yapılacaklar
+1. **Domain:** Site adresi şu an `https://tbs.vercel.app` olarak yazılı (canonical, og:url, sitemap, robots). Gerçek domain belli olunca:
+   `grep -rl "https://tbs.vercel.app" . | xargs sed -i "s#https://tbs.vercel.app#https://YENI-DOMAIN#g"`
+2. **Form (FormSubmit):** Ön başvuru formu `turkbisder@gmail.com` adresine gider. İlk gönderimde FormSubmit bu adrese bir **aktivasyon e-postası** yollar; onaylanana kadar başvurular iletilmez.
+3. **Analytics:** Vercel panelinde proje → *Analytics* → *Enable*. Script, ziyaretçi çerez bildirimini kabul ettiğinde yüklenir.
 
 Dijital çözüm ortağı: [BumperMedia](https://bumperapi.online)

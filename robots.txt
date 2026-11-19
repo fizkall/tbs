@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /tesekkurler
+Disallow: /404
+
+Sitemap: https://tbs.vercel.app/sitemap.xml
