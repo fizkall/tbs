@@ -1,5 +1,5 @@
 /* TBS üyelik başvurusu — giriş zorunlu, çok adımlı form → Firestore (+ Google Form yedeği) */
-import { fb, ready, authError, googleLogin } from './fb.js';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,6 +34,8 @@ async function onUser(u) {
   const isPassword = u.providerData.some(p => p.providerId === 'password');
   if (isPassword && !u.emailVerified) { $('#vEmail').textContent = u.email; show('verify'); return; }
   show('loading');
+  // Yönetici hesabıyla girildiyse otomatik olarak yönetim paneline geç (?basvuru ile atlanabilir)
+  if (!new URLSearchParams(location.search).has('basvuru') && await checkAdmin(F, u)) { location.replace('/yonetim'); return; }
   try {
     const snap = await F.F.getDoc(F.F.doc(F.db, 'basvurular', u.uid));
     if (snap.exists()) { renderAlready(snap.data()); show('already'); return; }

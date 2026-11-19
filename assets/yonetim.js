@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin } from './fb.js';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,6 +38,7 @@ async function boot() {
     $$('.admEmail').forEach(e => e.textContent = u.email);
     const pw = u.providerData.some(p => p.providerId === 'password');
     if (pw && !u.emailVerified) { $('#deniedWhy').textContent = 'E-posta adresin doğrulanmamış. Google ile giriş yap ya da e-postandaki doğrulama bağlantısına tıkla.'; return view('admDenied'); }
+    if (!(await checkAdmin(F, u))) return view('admDenied');
     view('admApp'); listen();
   });
 }

@@ -5,6 +5,16 @@ let cache = null;
 
 export const ready = () => !!window.TBS_FIREBASE;
 
+/* Ana yetkililer — firestore.rules içindeki listeyle aynı olmalı */
+export const ADMINS = ['bo360636@gmail.com', 'fizkall34en@gmail.com'];
+export async function checkAdmin(F, u) {
+  if (!u || !u.email) return false;
+  const pw = u.providerData.some(p => p.providerId === 'password');
+  if (pw && !u.emailVerified) return false;
+  if (ADMINS.includes(u.email.toLowerCase())) return true;
+  try { return (await F.F.getDoc(F.F.doc(F.db, 'yoneticiler', u.email))).exists(); } catch (e) { return false; }
+}
+
 export async function fb() {
   if (!window.TBS_FIREBASE) return null;
   if (cache) return cache;
