@@ -1,5 +1,5 @@
 /* TBS — service worker: sayfalar ağdan (çevrimdışıyken önbellekten), varlıklar önbellek + arka planda tazeleme */
-const VER = '202611212039';
+const VER = '202611212106';
 const CACHE = 'tbs-' + VER;
 const CORE = ['./', 'basvuru', 'haberler', 'kvkk', 'gizlilik', '404.html', 'assets/style.css?v=' + VER, 'assets/main.js?v=' + VER, 'assets/firebase-config.js?v=' + VER, 'icon-192.png', 'icon-512.png', 'favicon.svg'];
 

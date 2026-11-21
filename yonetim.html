@@ -34,9 +34,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=202611212039">
+
+<link rel="stylesheet" href="assets/style.css?v=202611212106">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
+.site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
+.site-status[data-on="1"]{border-color:#f5b800;background:#fffaf0}
+.ss-l{display:flex;align-items:center;gap:14px;min-width:240px}
+.ss-dot{width:12px;height:12px;border-radius:50%;background:#1d9b55;box-shadow:0 0 0 5px rgba(29,155,85,.15)}
+.site-status[data-on="1"] .ss-dot{background:#f5b800;box-shadow:0 0 0 5px rgba(245,184,0,.2);animation:pulse 1.6s infinite}
+.ss-l b{display:block;font-size:1rem}.ss-l small{display:block;color:var(--muted);font-size:.82rem}
+.ss-form{display:flex;flex:1;gap:8px;min-width:280px}
+.ss-form input{flex:1;font:inherit;font-size:.88rem;padding:10px 12px;border:2px solid transparent;border-bottom-color:var(--line);background:var(--g3)}
+.ss-form input:focus{outline:0;border-color:var(--navy)}
+.ss-btn{padding:12px 18px;font-weight:800;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;background:#f5b800;color:#121726;white-space:nowrap}
+.site-status[data-on="1"] .ss-btn{background:#1d9b55;color:#fff}
+.ss-btn.armed{background:var(--red)!important;color:#fff!important}
+@media(max-width:800px){.ss-form{flex-direction:column;min-width:100%}}
 .adm-tabs{display:flex;gap:4px;margin:.6rem 0 24px;border-bottom:2px solid var(--line);overflow-x:auto}
 .adm-tabs button{padding:14px 20px;font-weight:800;font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:4px solid transparent;margin-bottom:-2px;white-space:nowrap}
 .adm-tabs button[aria-selected=true]{color:var(--text);border-color:var(--red)}
@@ -185,6 +199,14 @@ body.drawer-open{overflow:hidden}
  </div>
  <div class="adm-box" id="admDenied" hidden><span class="eyebrow">Yetki yok</span><h1>Bu hesap yönetici değil<span class="dot">.</span></h1><p id="deniedWhy"><b class="admEmail"></b> hesabının paneli görme yetkisi yok. Yetki için ana yetkililere başvur.</p><button type="button" class="btn-slant navy js-out">Farklı hesapla giriş</button> <a href="basvuru" style="margin-left:22px;font-weight:800;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline">Başvuru sayfası →</a></div>
  <section id="admApp" hidden style="padding:30px 0 80px">
+  <div class="site-status" id="siteStatus" data-on="0">
+   <div class="ss-l"><span class="ss-dot" aria-hidden="true"></span><div><b id="ssTitle">Site yayında</b><small id="ssSub">Ziyaretçiler siteyi normal şekilde görüyor.</small></div></div>
+   <div class="ss-form" id="ssForm">
+    <input id="ssMesaj" maxlength="300" placeholder="Bakım mesajı (isteğe bağlı) — ör. Yeni dönem için siteyi güncelliyoruz.">
+    <input id="ssDonus" maxlength="60" placeholder="Tahmini dönüş (ör. 22 Kasım, 18:00)">
+   </div>
+   <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
+  </div>
   <span class="eyebrow">Yönetim paneli</span>
   <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Bizden Haberler</button></div>
   <div id="tabBasvuru">
@@ -276,8 +298,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202611212039"></script>
-<script src="assets/firebase-config.js?v=202611212039"></script>
+<script src="assets/iller.js?v=202611212106"></script>
+<script src="assets/firebase-config.js?v=202611212106"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202611212039"></script>
+<script type="module" src="assets/yonetim.js?v=202611212106"></script>
 </body></html>

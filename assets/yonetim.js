@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611212039';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611212106';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -44,7 +44,7 @@ async function boot() {
     const pw = u.providerData.some(p => p.providerId === 'password');
     if (pw && !u.emailVerified) { $('#deniedWhy').textContent = 'E-posta adresin doğrulanmamış. Google ile giriş yap ya da e-postandaki doğrulama bağlantısına tıkla.'; return view('admDenied'); }
     if (!(await checkAdmin(F, u))) { $('#deniedWhy').innerHTML = `<b>${esc(u.email)}</b> yönetici listesinde değil.`; return view('admDenied'); }
-    view('admApp'); listen();
+    view('admApp'); listen(); initBakim();
   });
 }
 
@@ -65,12 +65,52 @@ $('#lForgot').addEventListener('click', async () => {
 });
 $$('.js-out').forEach(b => b.addEventListener('click', () => F.A.signOut(F.auth)));
 
+/* ---------- bakım modu ---------- */
+let bakimInit = false, bakimState = { bakim: false };
+function initBakim() {
+  if (bakimInit) return; bakimInit = true;
+  const box = $('#siteStatus'), btn = $('#ssToggle');
+  const paint = () => {
+    const on = !!bakimState.bakim;
+    box.dataset.on = on ? '1' : '0';
+    $('#ssTitle').textContent = on ? 'Site bakımda' : 'Site yayında';
+    $('#ssSub').textContent = on
+      ? 'Ziyaretçiler bakım ekranını görüyor. Yöneticiler siteyi görmeye devam eder.' + (bakimState.guncelleyen ? ' · Açan: ' + bakimState.guncelleyen : '')
+      : 'Ziyaretçiler siteyi normal şekilde görüyor.';
+    btn.textContent = on ? 'Siteyi yayına al' : 'Siteyi bakıma al';
+    if (document.activeElement !== $('#ssMesaj')) $('#ssMesaj').value = bakimState.mesaj || '';
+    if (document.activeElement !== $('#ssDonus')) $('#ssDonus').value = bakimState.donus || '';
+  };
+  F.F.onSnapshot(F.F.doc(F.db, 'ayarlar', 'site'), snap => { bakimState = snap.exists() ? snap.data() : { bakim: false }; paint(); },
+    err => { $('#ssSub').textContent = 'Bakım durumu okunamadı: ' + authError(err); });
+  let armed = false, t;
+  btn.addEventListener('click', async () => {
+    const next = !bakimState.bakim;
+    if (next && !armed) { armed = true; btn.classList.add('armed'); btn.textContent = 'Emin misin? Tekrar bas'; t = setTimeout(() => { armed = false; btn.classList.remove('armed'); paint(); }, 3500); return; }
+    clearTimeout(t); armed = false; btn.classList.remove('armed');
+    btn.disabled = true;
+    try {
+      await F.F.setDoc(F.F.doc(F.db, 'ayarlar', 'site'), {
+        bakim: next, mesaj: $('#ssMesaj').value.trim().slice(0, 300), donus: $('#ssDonus').value.trim().slice(0, 60),
+        guncelleyen: F.auth.currentUser ? F.auth.currentUser.email : '', guncellendi: F.F.serverTimestamp()
+      });
+      toast(next ? 'Site bakıma alındı' : 'Site yeniden yayında');
+    } catch (e) { toast(authError(e)); }
+    btn.disabled = false;
+  });
+  ['#ssMesaj', '#ssDonus'].forEach(id => $(id).addEventListener('change', async () => {
+    if (!bakimState.bakim) return;
+    try { await F.F.setDoc(F.F.doc(F.db, 'ayarlar', 'site'), { ...bakimState, mesaj: $('#ssMesaj').value.trim().slice(0, 300), donus: $('#ssDonus').value.trim().slice(0, 60), guncellendi: F.F.serverTimestamp() }); toast('Bakım mesajı güncellendi'); }
+    catch (e) { toast(authError(e)); }
+  }));
+}
+
 /* ---------- canlı liste ---------- */
 function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611212039').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611212106').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -127,7 +167,7 @@ async function initMap() {
   if (map || !window.L) return;
   map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
   try {
-    const { loadGeo } = await import('./harita.js?v=202611212039');
+    const { loadGeo } = await import('./harita.js?v=202611212106');
     const { tr, dunya } = await loadGeo();
     L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
     L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);

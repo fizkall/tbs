@@ -97,6 +97,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- Site ayarları (bakım modu) — herkes okur, yalnızca yönetici yazar ----
+    match /ayarlar/{id} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['bakim','mesaj','donus','guncelleyen','guncellendi'])
+        && request.resource.data.bakim is bool
+        && str(request.resource.data.mesaj, 0, 300)
+        && str(request.resource.data.donus, 0, 60);
+    }
+
     match /yoneticiler/{email} {
       allow get: if signedIn() && request.auth.token.email == email;
       allow list, write: if false;
