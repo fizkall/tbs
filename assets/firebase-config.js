@@ -5,13 +5,13 @@
  *
  * Örnek:
  * window.TBS_FIREBASE = {
- *   apiKey: "AIza...",
- *   authDomain: "proje-id.firebaseapp.com",
- *   projectId: "proje-id",
- *   storageBucket: "proje-id.firebasestorage.app",
- *   messagingSenderId: "1234567890",
- *   appId: "1:1234567890:web:abc123"
- * };
+  apiKey: "AIzaSyCWkAxyRRsOWZqZKu7Lwd0spLBC2GxgtbY",
+  authDomain: "turkbis-15ffc.firebaseapp.com",
+  projectId: "turkbis-15ffc",
+  storageBucket: "turkbis-15ffc.firebasestorage.app",
+  messagingSenderId: "835012474338",
+  appId: "1:835012474338:web:b9993eefaa0f63f24c75bb"
+};
  */
 window.TBS_FIREBASE = {
   apiKey: "AIzaSyC48cYpdVKA1kRjqAo15AbEEZbjNTE_Ug8",

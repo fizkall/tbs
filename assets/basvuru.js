@@ -1,5 +1,5 @@
 /* TBS üyelik başvurusu — giriş zorunlu, çok adımlı form → Firestore (+ Google Form yedeği) */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611262208';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611262306';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
