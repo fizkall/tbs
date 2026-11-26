@@ -18,6 +18,7 @@
   ],
   "shortcuts": [
     {"name": "Başvuru", "url": "basvuru", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
-    {"name": "Haberler", "url": "haberler", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+    {"name": "Haberler", "url": "haberler", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Sertifika doğrula", "url": "dogrula", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
   ]
 }

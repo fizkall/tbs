@@ -5,8 +5,11 @@ rules_version = '2';
 //
 // Koleksiyonlar
 //   basvurular/{uid}     → her kullanıcının tek başvurusu (belge kimliği = Firebase uid)
-//   yoneticiler/{email}  → yönetici listesi (belge kimliği = yöneticinin e-postası, içerik boş olabilir)
-//                          Bu koleksiyona yalnızca Firebase Console'dan eklenir.
+//   yoneticiler/{email}  → ek yöneticiler (belge kimliği = küçük harfli e-posta). Panelden ana yetkililer ekler.
+//   temsilcilikler, haberler, makaleler → site içeriği (yöneticiler yazar)
+//   sertifikalar/{KOD}   → doğrulanabilir sertifikalar (kodu bilen okur, liste yalnızca yöneticiye)
+//   gorusler             → /gorus formundan gelen görüşler (herkes gönderir, yalnızca yönetici okur)
+//   ayarlar/site         → bakım modu
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -15,6 +18,9 @@ service cloud.firestore {
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
     // Ana yetkililer (e-postalar küçük harfle). Yeni yönetici eklemek için:
     // ya bu listeye ekle ya da Firestore'da yoneticiler/{e-posta} belgesi oluştur.
+    function superAdmin() {
+      return verified() && request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'];
+    }
     function isAdmin() {
       return verified() && (
         request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'] ||
@@ -107,9 +113,69 @@ service cloud.firestore {
         && str(request.resource.data.donus, 0, 60);
     }
 
+    // ---- Blog / makaleler ----
+    function validPost() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['baslik','ozet','icerik','yazar','kategori','foto','tarih','yayinda','ekleyen','olusturuldu','guncellendi'])
+        && str(d.baslik, 3, 160) && str(d.ozet, 10, 500) && str(d.icerik, 50, 60000)
+        && str(d.yazar, 2, 80) && str(d.kategori, 0, 40)
+        && d.foto is string && d.foto.size() < 900000
+        && d.tarih is timestamp && d.yayinda is bool;
+    }
+    match /makaleler/{id} {
+      allow read: if resource.data.yayinda == true || isAdmin();
+      allow create, update: if isAdmin() && validPost();
+      allow delete: if isAdmin();
+    }
+
+    // ---- Sertifikalar — belge kimliği = doğrulama kodu (TBS-XXXX-XXXX) ----
+    // Kodu bilen herkes tek belgeyi okuyabilir (get); kodlar listelenemez.
+    function validCert(kod) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['kod','ad','baslik','aciklama','tarih','veren','dosya','gecerli','olusturan','olusturuldu','guncelleyen','guncellendi'])
+        && kod.matches('^TBS-[A-Z0-9]{4}-[A-Z0-9]{4}$') && d.kod == kod
+        && str(d.ad, 2, 120) && str(d.baslik, 2, 160) && str(d.aciklama, 0, 600) && str(d.veren, 0, 120)
+        && d.tarih is timestamp && d.gecerli is bool
+        && d.dosya is string && d.dosya.size() < 950000;
+    }
+    match /sertifikalar/{kod} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && validCert(kod);
+      allow delete: if isAdmin();
+    }
+
+    // ---- Görüş ve öneriler — giriş gerekmez, yalnızca yönetici okur ----
+    function validGorus() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['tur','mesaj','ad','eposta','sayfa','durum','olusturuldu','silinecek'])
+        && d.tur in ['oneri','sikayet','etkinlik','site','tesekkur','diger']
+        && str(d.mesaj, 10, 3000) && str(d.ad, 0, 80) && str(d.eposta, 0, 120) && str(d.sayfa, 0, 200)
+        && (d.eposta.size() == 0 || d.eposta.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'))
+        && d.durum == 'yeni'
+        && d.olusturuldu == request.time
+        && d.silinecek is timestamp
+        && d.silinecek > request.time + duration.value(360, 'd')
+        && d.silinecek < request.time + duration.value(370, 'd');
+    }
+    match /gorusler/{id} {
+      allow create: if validGorus();
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum'])
+        && request.resource.data.durum in ['yeni','okundu','yanitlandi'];
+    }
+
+    // ---- Ek yöneticiler — yalnızca ana yetkililer ekler/çıkarır ----
     match /yoneticiler/{email} {
-      allow get: if signedIn() && request.auth.token.email == email;
-      allow list, write: if false;
+      allow get: if signedIn() && (request.auth.token.email == email || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if superAdmin()
+        && email == email.lower()
+        && request.resource.data.keys().hasOnly(['eposta','ad','ekleyen','eklendi'])
+        && request.resource.data.eposta == email
+        && str(request.resource.data.ad, 0, 80);
+      allow delete: if superAdmin();
     }
 
     match /{document=**} { allow read, write: if false; }

@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611212106';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202611262208';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -15,7 +15,7 @@ const toast = t => { const el = $('#admToast'); el.textContent = t; el.classList
 let F, unsub = null, rows = [], openId = null, contentInit = false;
 
 /* ---------- sekmeler ---------- */
-const TABS = { basvurular: 'tabBasvuru', temsilcilikler: 'tabTem', haberler: 'tabHaber' };
+const TABS = { basvurular: 'tabBasvuru', temsilcilikler: 'tabTem', haberler: 'tabHaber', blog: 'tabBlog', sertifikalar: 'tabSert', gorusler: 'tabGorus', yoneticiler: 'tabYon' };
 function setTab(k) {
   if (!TABS[k]) k = 'basvurular';
   Object.entries(TABS).forEach(([n, id]) => { $('#' + id).hidden = n !== k; });
@@ -110,7 +110,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611212106').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202611262208').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202611262208').then(m => m.initEk(F, toast, authError)).catch(e => { console.error(e); toast('Ek sekmeler yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -167,7 +167,7 @@ async function initMap() {
   if (map || !window.L) return;
   map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
   try {
-    const { loadGeo } = await import('./harita.js?v=202611212106');
+    const { loadGeo } = await import('./harita.js?v=202611262208');
     const { tr, dunya } = await loadGeo();
     L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
     L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);

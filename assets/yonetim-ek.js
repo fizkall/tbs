@@ -1,0 +1,295 @@
+/* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202611262208';
+import { ADMINS } from './fb.js?v=202611262208';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const tsToInput = ts => ts && ts.toDate ? new Date(ts.toDate().getTime() - ts.toDate().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : today();
+const fmtD = ts => ts && ts.toDate ? ts.toDate().toLocaleDateString('tr-TR') : '—';
+const fmtDT = ts => ts && ts.toDate ? ts.toDate().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const inputToTs = (S, v) => S.Timestamp.fromDate(v ? new Date(v + 'T12:00:00') : new Date());
+const trLower = s => String(s || '').toLocaleLowerCase('tr');
+function downloadCsv(name, rows) {
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+export function initEk(F, toast, authError) {
+  const S = F.F, me = () => (F.auth.currentUser && F.auth.currentUser.email || '').toLowerCase();
+  initBlog(F, S, toast, authError, me);
+  initCert(F, S, toast, authError, me);
+  initGorus(F, S, toast, authError);
+  initYon(F, S, toast, authError, me);
+}
+
+/* =============== BLOG =============== */
+function initBlog(F, S, toast, authError, me) {
+  const form = $('#blogForm');
+  let posts = [], edit = null, foto = '';
+  const setFoto = v => { foto = v || ''; $('#bFotoPrev').innerHTML = foto ? `<img src="${foto}" alt="Önizleme">` : '<span>Kapak görseli yok</span>'; $('#bFotoDel').hidden = !foto; };
+  function fresh() {
+    edit = null; form.reset(); $('#bTarih').value = today(); $('#bYayinda').checked = true; setFoto('');
+    $('#bDel').hidden = true; $('#bView').hidden = true; $('#blogFormTitle').textContent = 'Yeni yazı'; render();
+  }
+  function fill(p) {
+    edit = p.id;
+    $('#bBaslik').value = p.baslik || ''; $('#bOzet').value = p.ozet || ''; $('#bIcerik').value = p.icerik || '';
+    $('#bYazar').value = p.yazar || ''; $('#bKategori').value = p.kategori || ''; $('#bTarih').value = tsToInput(p.tarih);
+    $('#bYayinda').checked = !!p.yayinda; setFoto(p.foto);
+    $('#bDel').hidden = false; $('#bView').hidden = !p.yayinda; $('#bView').href = 'blog#' + p.id;
+    $('#blogFormTitle').textContent = 'Yazıyı düzenle'; render();
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function render() {
+    $('#bKatList').innerHTML = [...new Set(posts.map(p => p.kategori).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
+    $('#blogAdmList').innerHTML = posts.length ? posts.map(p => `<tr data-id="${esc(p.id)}" tabindex="0" class="${edit === p.id ? 'on' : ''}">
+      <td>${p.foto ? `<img class="mini wide" src="${p.foto}" alt="">` : '<span class="mini wide"></span>'}</td>
+      <td><b>${esc(p.baslik)}</b><small>${esc(p.yazar || '')}${p.kategori ? ' · ' + esc(p.kategori) : ''}</small></td>
+      <td>${fmtD(p.tarih)}</td>
+      <td><span class="pill" data-d="${p.yayinda ? 'kabul' : 'red'}">${p.yayinda ? 'Yayında' : 'Taslak'}</span></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">Henüz yazı yok.</td></tr>';
+  }
+  $('#blogAdmList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) fill(posts.find(p => p.id === tr.dataset.id)); });
+  $('#bNew').addEventListener('click', fresh);
+  $('#bFoto').addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { setFoto(await shrinkImage(f, { max: 1600, limit: 700000 })); } catch (err) { toast(err.message); }
+    e.target.value = '';
+  });
+  $('#bFotoDel').addEventListener('click', () => setFoto(''));
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const baslik = $('#bBaslik').value.trim(), ozet = $('#bOzet').value.trim(), icerik = $('#bIcerik').value.trim(), yazar = $('#bYazar').value.trim();
+    if (baslik.length < 3) return toast('Başlık yaz.');
+    if (ozet.length < 10) return toast('Özet en az 10 karakter olmalı.');
+    if (icerik.length < 50) return toast('Makale metni en az 50 karakter olmalı.');
+    if (yazar.length < 2) return toast('Yazar adını yaz.');
+    const data = {
+      baslik, ozet, icerik, yazar, kategori: $('#bKategori').value.trim().slice(0, 40), foto,
+      tarih: inputToTs(S, $('#bTarih').value), yayinda: $('#bYayinda').checked,
+      ekleyen: me(), guncellendi: S.serverTimestamp()
+    };
+    const btn = $('#bSave'); btn.disabled = true;
+    try {
+      if (edit) await S.updateDoc(S.doc(F.db, 'makaleler', edit), data);
+      else { const r = await S.addDoc(S.collection(F.db, 'makaleler'), { ...data, olusturuldu: S.serverTimestamp() }); edit = r.id; }
+      toast(data.yayinda ? 'Yazı yayınlandı' : 'Taslak kaydedildi');
+      $('#bDel').hidden = false; $('#bView').hidden = !data.yayinda; $('#bView').href = 'blog#' + edit; $('#blogFormTitle').textContent = 'Yazıyı düzenle';
+    } catch (err) { toast(authError(err)); }
+    btn.disabled = false;
+  });
+  armDelete($('#bDel'), async () => {
+    try { await S.deleteDoc(S.doc(F.db, 'makaleler', edit)); toast('Yazı silindi'); fresh(); } catch (err) { toast(authError(err)); }
+  });
+  S.onSnapshot(S.collection(F.db, 'makaleler'), snap => {
+    posts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.tarih?.toMillis?.() || 0) - (a.tarih?.toMillis?.() || 0));
+    render();
+  }, err => { $('#blogAdmList').innerHTML = `<tr><td colspan="4" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+  fresh();
+}
+
+/* =============== SERTİFİKALAR =============== */
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 0/O, 1/I karışmasın
+function genKod() {
+  const b = new Uint8Array(8); crypto.getRandomValues(b);
+  const s = [...b].map(x => ALPHA[x % 32]).join('');
+  return `TBS-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+const verifyUrl = kod => new URL('dogrula?kod=' + kod, location.href).href;
+let qrLib = null;
+function loadQr() {
+  if (qrLib) return qrLib;
+  qrLib = new Promise((res, rej) => {
+    if (window.qrcode) return res(window.qrcode);
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+    s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(new Error('QR kütüphanesi yüklenemedi')); };
+    document.head.appendChild(s);
+  });
+  return qrLib;
+}
+async function qrDataUrl(text, cell = 8) {
+  const qrcode = await loadQr(); const q = qrcode(0, 'M'); q.addData(text); q.make();
+  return q.createDataURL(cell, cell * 2);
+}
+
+function initCert(F, S, toast, authError, me) {
+  const form = $('#certForm');
+  let certs = [], edit = null, kod = '', file = '', search = '';
+  const setFile = v => {
+    file = v || '';
+    $('#cFilePrev').innerHTML = !file ? '<span>Belge yok</span>' : file.startsWith('data:application/pdf') ? '<span style="font-weight:800;color:var(--text)">PDF ✓</span>' : `<img src="${file}" alt="Önizleme">`;
+    $('#cFileDel').hidden = !file;
+  };
+  async function setKod(k) {
+    kod = k; $('#cKod').textContent = k; $('#cView').href = 'dogrula?kod=' + k; $('#cQrDl').download = k + '-qr.png';
+    $('#cQr').innerHTML = '';
+    try { const u = await qrDataUrl(verifyUrl(k)); if (kod !== k) return; $('#cQr').innerHTML = `<img src="${u}" alt="QR: ${esc(k)}">`; $('#cQrDl').href = u; $('#cQrDl').hidden = false; }
+    catch (e) { $('#cQrDl').hidden = true; }
+  }
+  function fresh() {
+    edit = null; form.reset(); $('#cTarih').value = today(); $('#cVeren').value = 'Türk Bilim Sevdalıları'; $('#cGecerli').checked = true; setFile('');
+    setKod(genKod()); $('#cRegen').hidden = false; $('#cDel').hidden = true; $('#cView').hidden = true; $('#certFormTitle').textContent = 'Yeni sertifika'; render();
+  }
+  function fill(c) {
+    edit = c.id; setKod(c.id); $('#cRegen').hidden = true;
+    $('#cAd').value = c.ad || ''; $('#cBaslik').value = c.baslik || ''; $('#cAciklama').value = c.aciklama || '';
+    $('#cTarih').value = tsToInput(c.tarih); $('#cVeren').value = c.veren || ''; $('#cGecerli').checked = c.gecerli !== false; setFile(c.dosya);
+    $('#cDel').hidden = false; $('#cView').hidden = false; $('#certFormTitle').textContent = 'Sertifikayı düzenle'; render();
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function render() {
+    const q = trLower(search);
+    const list = q ? certs.filter(c => trLower(`${c.id} ${c.ad} ${c.baslik}`).includes(q)) : certs;
+    $('#certList').innerHTML = list.length ? list.slice(0, 500).map(c => `<tr data-id="${esc(c.id)}" tabindex="0" class="${edit === c.id ? 'on' : ''}">
+      <td class="code">${esc(c.id)}</td><td><b>${esc(c.ad)}</b><small>${esc(c.baslik)}</small></td><td>${fmtD(c.tarih)}</td>
+      <td><span class="pill" data-d="${c.gecerli === false ? 'red' : 'kabul'}">${c.gecerli === false ? 'İptal' : 'Geçerli'}</span>${c.dosya ? '' : '<small>belge yok</small>'}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="empty">${certs.length ? 'Eşleşen sertifika yok.' : 'Henüz sertifika yok.'}</td></tr>`;
+  }
+  $('#certList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) fill(certs.find(c => c.id === tr.dataset.id)); });
+  $('#cSearch').addEventListener('input', e => { search = e.target.value; render(); });
+  $('#cNew').addEventListener('click', fresh);
+  $('#cRegen').addEventListener('click', () => setKod(genKod()));
+  $('#cCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(verifyUrl(kod)); toast('Doğrulama bağlantısı kopyalandı'); } catch (e) { toast(verifyUrl(kod)); } });
+  $('#cFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.type === 'application/pdf') {
+      if (f.size > 650 * 1024) return toast('PDF en fazla 650 KB olmalı. Daha küçük kaydet ya da PNG/JPG yükle.');
+      const r = new FileReader(); r.onload = () => setFile(r.result); r.onerror = () => toast('PDF okunamadı'); r.readAsDataURL(f);
+      return;
+    }
+    try { setFile(await shrinkImage(f, { max: 2000, limit: 850000 })); } catch (err) { toast(err.message); }
+  });
+  $('#cFileDel').addEventListener('click', () => setFile(''));
+  const base = () => ({
+    baslik: $('#cBaslik').value.trim(), aciklama: $('#cAciklama').value.trim(),
+    tarih: inputToTs(S, $('#cTarih').value), veren: $('#cVeren').value.trim() || 'Türk Bilim Sevdalıları'
+  });
+  async function freeKod(k) { for (let i = 0; i < 5; i++) { if (!(await S.getDoc(S.doc(F.db, 'sertifikalar', k))).exists()) return k; k = genKod(); } throw new Error('Kod üretilemedi, tekrar dene.'); }
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const ad = $('#cAd').value.trim(), b = base();
+    if (ad.length < 2) return toast('Alıcının adını yaz.');
+    if (b.baslik.length < 2) return toast('Sertifika adını yaz.');
+    const btn = $('#cSave'); btn.disabled = true;
+    try {
+      const data = { ...b, ad, dosya: file, gecerli: $('#cGecerli').checked, guncelleyen: me(), guncellendi: S.serverTimestamp() };
+      if (edit) await S.updateDoc(S.doc(F.db, 'sertifikalar', edit), data);
+      else {
+        const k = await freeKod(kod); if (k !== kod) await setKod(k);
+        await S.setDoc(S.doc(F.db, 'sertifikalar', k), { ...data, kod: k, olusturan: me(), olusturuldu: S.serverTimestamp() });
+        edit = k; $('#cRegen').hidden = true;
+      }
+      toast('Sertifika kaydedildi: ' + edit);
+      $('#cDel').hidden = false; $('#cView').hidden = false; $('#certFormTitle').textContent = 'Sertifikayı düzenle';
+    } catch (err) { toast(err.code ? authError(err) : err.message); }
+    btn.disabled = false;
+  });
+  armDelete($('#cDel'), async () => {
+    try { await S.deleteDoc(S.doc(F.db, 'sertifikalar', edit)); toast('Sertifika silindi'); fresh(); } catch (err) { toast(authError(err)); }
+  });
+  $('#cBulkGo').addEventListener('click', async () => {
+    const names = $('#cBulk').value.split('\n').map(s => s.trim().replace(/\s+/g, ' ')).filter(s => s.length >= 2);
+    const b = base();
+    if (!names.length) return toast('Her satıra bir isim yaz.');
+    if (b.baslik.length < 2) return toast('Önce yukarıya sertifika adını yaz.');
+    if (names.length > 300) return toast('Tek seferde en fazla 300 kişi.');
+    const btn = $('#cBulkGo'), msg = $('#cBulkMsg'); btn.disabled = true;
+    const out = [['Ad Soyad', 'Sertifika', 'Kod', 'Doğrulama bağlantısı']];
+    try {
+      for (let i = 0; i < names.length; i++) {
+        msg.textContent = `${i + 1} / ${names.length} oluşturuluyor…`;
+        const k = await freeKod(genKod());
+        await S.setDoc(S.doc(F.db, 'sertifikalar', k), { ...b, ad: names[i].slice(0, 120), kod: k, dosya: '', gecerli: true, olusturan: me(), guncelleyen: me(), olusturuldu: S.serverTimestamp(), guncellendi: S.serverTimestamp() });
+        out.push([names[i], b.baslik, k, verifyUrl(k)]);
+      }
+      msg.textContent = `${names.length} sertifika oluşturuldu, liste indirildi.`; $('#cBulk').value = '';
+    } catch (err) { msg.textContent = `Hata: ${err.code ? authError(err) : err.message} (${out.length - 1} tanesi oluşturuldu)`; }
+    if (out.length > 1) downloadCsv(`sertifika-kodlari-${today()}.csv`, out);
+    btn.disabled = false;
+  });
+  $('#cCsv').addEventListener('click', () => downloadCsv(`sertifikalar-${today()}.csv`, [['Kod', 'Ad Soyad', 'Sertifika', 'Tarih', 'Durum', 'Belge', 'Doğrulama bağlantısı'],
+    ...certs.map(c => [c.id, c.ad, c.baslik, fmtD(c.tarih), c.gecerli === false ? 'İptal' : 'Geçerli', c.dosya ? 'Var' : 'Yok', verifyUrl(c.id)])]));
+  S.onSnapshot(S.collection(F.db, 'sertifikalar'), snap => {
+    certs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.olusturuldu?.toMillis?.() || Date.now()) - (a.olusturuldu?.toMillis?.() || Date.now()));
+    render();
+  }, err => { $('#certList').innerHTML = `<tr><td colspan="4" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+  fresh();
+}
+
+/* =============== GÖRÜŞLER =============== */
+const TUR = { oneri: 'Öneri', sikayet: 'Şikâyet', etkinlik: 'Etkinlik', site: 'Site / teknik', tesekkur: 'Teşekkür', diger: 'Diğer' };
+const GDUR = { yeni: 'Okunmamış', okundu: 'Okundu', yanitlandi: 'Yanıtlandı' };
+function initGorus(F, S, toast, authError) {
+  let list = [], openId = null;
+  $('#grTur').innerHTML = '<option value="">Tüm konular</option>' + Object.entries(TUR).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const setDurum = async (id, durum) => { try { await S.updateDoc(S.doc(F.db, 'gorusler', id), { durum }); } catch (err) { toast(authError(err)); } };
+  function render() {
+    const fd = $('#grFilter').value, ft = $('#grTur').value;
+    const rows = list.filter(g => (!fd || g.durum === fd) && (!ft || g.tur === ft));
+    $('#grCount').textContent = `${rows.length} kayıt`;
+    const unread = list.filter(g => g.durum === 'yeni').length;
+    $('#grBadge').textContent = unread || '';
+    $('#grList').innerHTML = rows.length ? rows.map(g => `<tr data-id="${esc(g.id)}" tabindex="0" class="${g.durum === 'yeni' ? 'unread' : ''}${openId === g.id ? ' on' : ''}">
+      <td><b>${esc(g.mesaj.slice(0, 90))}${g.mesaj.length > 90 ? '…' : ''}</b></td><td>${esc(TUR[g.tur] || g.tur)}</td>
+      <td>${esc(g.ad || 'Anonim')}<small>${esc(g.eposta || '')}</small></td><td>${fmtDT(g.olusturuldu)}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">Görüş yok.</td></tr>';
+    if (openId) { const g = list.find(x => x.id === openId); g ? detail(g) : ($('#grDetail').hidden = true); }
+  }
+  function detail(g) {
+    const box = $('#grDetail'); box.hidden = false;
+    const mail = g.eposta ? `<a class="adm-btn" href="mailto:${esc(g.eposta)}?subject=${encodeURIComponent('TBS — görüşün hakkında')}">E-postayla yanıtla</a>` : '';
+    box.innerHTML = `<div class="meta"><b>${esc(TUR[g.tur] || g.tur)}</b> · ${esc(g.ad || 'Anonim')}${g.eposta ? ' · ' + esc(g.eposta) : ''} · ${fmtDT(g.olusturuldu)}${g.sayfa ? ' · geldiği sayfa: ' + esc(g.sayfa) : ''}</div>
+      <p class="msg">${esc(g.mesaj)}</p>
+      <div class="row">${mail}<select id="grDur" aria-label="Durum">${Object.entries(GDUR).map(([k, v]) => `<option value="${k}"${g.durum === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <button type="button" class="link" id="grClose">Kapat</button><button type="button" class="del" id="grDel">Sil</button></div>`;
+    $('#grDur').onchange = e => setDurum(g.id, e.target.value);
+    $('#grClose').onclick = () => { openId = null; box.hidden = true; render(); };
+    armDelete($('#grDel'), async () => { try { await S.deleteDoc(S.doc(F.db, 'gorusler', g.id)); openId = null; box.hidden = true; toast('Görüş silindi'); } catch (err) { toast(authError(err)); } });
+  }
+  $('#grList').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    const g = list.find(x => x.id === tr.dataset.id); if (!g) return;
+    openId = g.id; detail(g); render();
+    if (g.durum === 'yeni') setDurum(g.id, 'okundu');
+    $('#grDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#grFilter').addEventListener('change', render); $('#grTur').addEventListener('change', render);
+  S.onSnapshot(S.collection(F.db, 'gorusler'), snap => {
+    list = snap.docs.map(d => ({ id: d.id, mesaj: '', ...d.data() })).sort((a, b) => (b.olusturuldu?.toMillis?.() || Date.now()) - (a.olusturuldu?.toMillis?.() || Date.now()));
+    render();
+  }, err => { $('#grList').innerHTML = `<tr><td colspan="4" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+}
+
+/* =============== YÖNETİCİLER =============== */
+function initYon(F, S, toast, authError, me) {
+  const isSuper = ADMINS.includes(me());
+  let extra = [];
+  if (!isSuper) { $('#yonForm').hidden = true; }
+  function render() {
+    const main = ADMINS.map(e => `<div class="adm-list-item"><div><b>${esc(e)}</b><small>Ana yetkili</small></div><span class="tag main">Ana</span></div>`);
+    const ex = extra.map(y => `<div class="adm-list-item" data-id="${esc(y.id)}"><div><b>${esc(y.id)}</b><small>${esc(y.ad || '')}${y.ekleyen ? (y.ad ? ' · ' : '') + 'ekleyen: ' + esc(y.ekleyen) : ''}</small></div><span class="tag">Yönetici</span>${isSuper ? '<button type="button" class="del">Kaldır</button>' : ''}</div>`);
+    $('#yonList').innerHTML = main.concat(ex).join('') + (extra.length ? '' : '<p class="adm-list-item"><small>Henüz ek yönetici yok.</small></p>');
+    $('#yonList').querySelectorAll('[data-id] .del').forEach(b => armDelete(b, async () => {
+      const id = b.closest('[data-id]').dataset.id;
+      try { await S.deleteDoc(S.doc(F.db, 'yoneticiler', id)); toast(id + ' yöneticilikten çıkarıldı'); } catch (err) { toast(authError(err)); }
+    }));
+  }
+  $('#yNote').textContent = isSuper ? '' : 'Yönetici ekleme yetkisi yalnızca ana yetkililerde.';
+  $('#yonForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const eposta = $('#yEposta').value.trim().toLowerCase(), ad = $('#yAd').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(eposta)) return toast('Geçerli bir e-posta yaz.');
+    if (ADMINS.includes(eposta) || extra.some(y => y.id === eposta)) return toast('Bu kişi zaten yönetici.');
+    const btn = $('#ySave'); btn.disabled = true;
+    try {
+      await S.setDoc(S.doc(F.db, 'yoneticiler', eposta), { eposta, ad: ad.slice(0, 80), ekleyen: me(), eklendi: S.serverTimestamp() });
+      toast(eposta + ' yönetici olarak eklendi'); $('#yonForm').reset();
+    } catch (err) { toast(authError(err)); }
+    btn.disabled = false;
+  });
+  render();
+  S.onSnapshot(S.collection(F.db, 'yoneticiler'), snap => { extra = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id)); render(); },
+    err => { $('#yonList').innerHTML = `<p class="adm-list-item">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</p>`; });
+}

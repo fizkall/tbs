@@ -1,5 +1,5 @@
 /* TBS Yönetim — Temsilcilikler (harita) ve Bizden Haberler editörleri */
-import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi, repBadge, flagUrl } from './harita.js?v=202611212106';
+import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi, repBadge, flagUrl } from './harita.js?v=202611262208';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -217,7 +217,7 @@ export async function initContent(F, toast, authError) {
 }
 
 /* iki aşamalı silme düğmesi */
-function armDelete(btn, fn) {
+export function armDelete(btn, fn) {
   let armed = false, t;
   const label = btn.textContent;
   btn.addEventListener('click', () => {
