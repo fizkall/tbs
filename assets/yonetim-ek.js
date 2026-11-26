@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202611262306';
-import { ADMINS } from './fb.js?v=202611262306';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202611262332';
+import { ADMINS } from './fb.js?v=202611262332';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

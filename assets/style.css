@@ -558,3 +558,5 @@ html.bakim #bakimOv{visibility:visible}
 .gf-ok[hidden],#gForm[hidden]{display:none}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(max-width:640px){.vf-card,.gf-card,.vr{padding:28px 20px}.vr-meta div{grid-template-columns:1fr;gap:2px}.vr-head{flex-direction:column;gap:14px}.vr-file object{height:420px}.post-head{padding:120px 0 40px}.post-body{font-size:1.02rem}}
+.field .opt-item{display:flex;align-items:center;gap:12px;text-transform:none;letter-spacing:0;font-weight:600;font-size:.95rem}
+.field .opt-item input[type=checkbox],.field .opt-item input[type=radio],.opt-item input[type=checkbox]{flex:none;width:20px;height:20px;padding:0;border:0;background:none;-webkit-appearance:auto;appearance:auto;accent-color:var(--red)}
