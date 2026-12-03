@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202611301941">
+<link rel="stylesheet" href="assets/style.css?v=202612032137">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -198,6 +198,11 @@ body.drawer-open{overflow:hidden}
 .gr-detail .del{margin-left:auto;color:var(--red-d);font-weight:800;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline}
 .gr-detail .del.armed{background:var(--red);color:#fff;padding:8px 12px;text-decoration:none}
 .list tr.unread td:first-child b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:middle}
+.kind-sw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 20px}
+.kind-sw span{font-size:.74rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.kind-sw button{padding:11px 20px;font-weight:800;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;background:#fff;border:2px solid var(--line)}
+.kind-sw button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+#kindHaber[hidden],#kindBlog[hidden]{display:none}
 .tab-badge{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;background:var(--red);color:#fff;border-radius:10px;font-size:.68rem;letter-spacing:0}
 .tab-badge:empty{display:none}
 .md-help{font-size:.78rem;color:var(--muted);margin:-4px 0 12px;line-height:1.6}
@@ -243,7 +248,7 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
   </div>
   <span class="eyebrow">Yönetim paneli</span>
-  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Bizden Haberler</button><button type="button" role="tab" data-tab="blog">Blog</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
   <div id="tabBasvuru">
   <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
@@ -295,9 +300,10 @@ body.drawer-open{overflow:hidden}
   </div>
 
   <div id="tabHaber" hidden>
-   <h1 class="adm-h1">Bizden Haberler<span class="dot">.</span></h1>
-   <p class="adm-sub">Yayındaki haberler ana sayfada ve /haberler sayfasında görünür. Taslaklar yalnızca burada görünür.</p>
-   <div class="ed-grid news">
+   <h1 class="adm-h1">Gönderiler<span class="dot">.</span></h1>
+   <p class="adm-sub">Türü seçip paylaş: haberler ana sayfada ve /haberler sayfasında, blog yazıları /blog sayfasında görünür. Taslaklar yalnızca burada görünür. Blogda yazar adı serbesttir, konuk yazarların yazıları da eklenebilir.</p>
+   <div class="kind-sw" role="radiogroup" aria-label="Gönderi türü"><span>Ne paylaşacaksın?</span><button type="button" data-kind="haber" aria-pressed="true">Haber</button><button type="button" data-kind="blog" aria-pressed="false">Blog yazısı</button></div>
+   <div class="ed-grid news" id="kindHaber">
     <form class="ed-form" id="newsForm" novalidate>
      <div class="ed-head"><b id="newsFormTitle">Yeni haber</b><button type="button" class="link" id="nNew">+ Yeni</button></div>
      <div class="field"><label for="nBaslik">Başlık *</label><input id="nBaslik" maxlength="140"></div>
@@ -310,11 +316,8 @@ body.drawer-open{overflow:hidden}
     </form>
     <div class="tbl-wrap"><table class="list sm"><thead><tr><th></th><th>Haber</th><th>Tarih</th><th>Durum</th></tr></thead><tbody id="newsList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
    </div>
-  </div>
 
-  <div id="tabBlog" hidden>
-   <h1 class="adm-h1">Blog ve Makaleler<span class="dot">.</span></h1>
-   <p class="adm-sub">Yayındaki yazılar /blog sayfasında görünür. Taslaklar yalnızca burada görünür. Yazar adı serbesttir; konuk yazarların makalelerini de ekleyebilirsin.</p>
+  <div id="kindBlog" hidden>
    <div class="ed-grid news">
     <form class="ed-form" id="blogForm" novalidate>
      <div class="ed-head"><b id="blogFormTitle">Yeni yazı</b><button type="button" class="link" id="bNew">+ Yeni</button></div>
@@ -329,6 +332,8 @@ body.drawer-open{overflow:hidden}
     </form>
     <div class="tbl-wrap"><table class="list sm"><thead><tr><th></th><th>Yazı</th><th>Tarih</th><th>Durum</th></tr></thead><tbody id="blogAdmList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
    </div>
+  </div>
+
   </div>
 
   <div id="tabSert" hidden>
@@ -401,8 +406,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202611301941"></script>
-<script src="assets/firebase-config.js?v=202611301941"></script>
+<script src="assets/iller.js?v=202612032137"></script>
+<script src="assets/firebase-config.js?v=202612032137"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202611301941"></script>
+<script type="module" src="assets/yonetim.js?v=202612032137"></script>
 </body></html>
