@@ -1,5 +1,5 @@
 /* TBS — herkese açık dinamik içerik: temsilcilik haritası + Bizden Haberler */
-import { fb, ready } from './fb.js?v=202612032137';
+import { fb, ready } from './fb.js?v=202612041924';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@ function personCard(t) {
 async function initHarita() {
   const el = $('#tbsMap'); if (!el) return;
   const panel = $('#hPanel');
-  const H = await import('./harita.js?v=202612032137');
+  const H = await import('./harita.js?v=202612041924');
   const { createMap, ulkeAd, bolgeOf } = H; repBadge = H.repBadge; flagUrl = H.flagUrl;
   let list = [];
   const ctl = await createMap(el, {

@@ -1,5 +1,5 @@
 /* TBS — Görüş ve öneri formu (giriş gerektirmez): gorusler koleksiyonuna yazar */
-import { fb, ready } from './fb.js?v=202612032137';
+import { fb, ready } from './fb.js?v=202612041924';
 
 const $ = s => document.querySelector(s);
 const status = (t, err = true) => { const s = $('#gStatus'); s.textContent = t; s.className = 'form-status' + (t ? ' show' + (err ? ' error' : '') : ''); };

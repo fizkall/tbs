@@ -1,5 +1,5 @@
 /* TBS — Blog ve Makaleler (herkese açık): liste + okuma görünümü (/blog#yazi-id) */
-import { fb, ready } from './fb.js?v=202612032137';
+import { fb, ready } from './fb.js?v=202612041924';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
