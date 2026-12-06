@@ -64,16 +64,32 @@ export function authError(e) {
     'permission-denied': 'Bu işlem için yetkin yok.',
     'auth/operation-not-allowed': 'Bu giriş yöntemi Firebase’de kapalı (Authentication → Sign-in method).',
     'auth/configuration-not-found': 'Firebase Authentication henüz etkinleştirilmemiş (Authentication → Get started).',
+    'auth/invalid-verification-code': 'Doğrulama kodu hatalı. Uygulamadaki güncel 6 haneli kodu yaz.',
+    'auth/requires-recent-login': 'Güvenlik için çıkış yapıp tekrar giriş yap, sonra yeniden dene.',
+    'auth/unverified-email': 'Önce e-posta adresini doğrulaman gerekiyor.',
+    'auth/admin-restricted-operation': 'İki adımlı doğrulama henüz Firebase’de açılmamış.',
+    'auth/mfa-cancelled': 'Doğrulama iptal edildi.',
     'auth/internal-error': 'Firebase giriş hatası. Sayfayı yenileyip tekrar dene.'
   };
   return m[c] || ('Bir hata oluştu' + (c ? ` (${c})` : '') + '. Tekrar dene.');
 }
 
+/* İki adımlı doğrulama (TOTP): hesapta 2FA açıksa girişte kod istenir */
+export async function mfaGuard(F, promise) {
+  try { return await promise; }
+  catch (e) {
+    if (e && e.code === 'auth/multi-factor-auth-required') { const m = await import('./mfa.js?v=202612062207'); return m.solveMfa(F, e); }
+    throw e;
+  }
+}
+export const emailLogin = (F, mail, pw) => mfaGuard(F, F.A.signInWithEmailAndPassword(F.auth, mail, pw));
+export const redirectResult = F => mfaGuard(F, F.A.getRedirectResult(F.auth));
+
 export async function googleLogin(F) {
   const { auth, A } = F;
   const p = new A.GoogleAuthProvider();
   p.setCustomParameters({ prompt: 'select_account' });
-  try { return await A.signInWithPopup(auth, p); }
+  try { return await mfaGuard(F, A.signInWithPopup(auth, p)); }
   catch (e) {
     if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return A.signInWithRedirect(auth, p);
     throw e;

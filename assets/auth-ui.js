@@ -1,5 +1,5 @@
 /* Ortak giriş kartı (Google + e-posta/şifre + doğrulama) — secim, hesap sayfaları */
-import { fb, ready, authError, googleLogin } from './fb.js?v=202612062158';
+import { fb, ready, authError, googleLogin, emailLogin, redirectResult } from './fb.js?v=202612062207';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -34,7 +34,7 @@ export async function startAuth(onUser) {
     const btn = $('#gSubmit'); btn.disabled = true; btn.classList.add('loading');
     try {
       if (reg) { const c = await F.A.createUserWithEmailAndPassword(F.auth, mail, pw); await F.A.sendEmailVerification(c.user, { url: location.href }); }
-      else await F.A.signInWithEmailAndPassword(F.auth, mail, pw);
+      else await emailLogin(F, mail, pw);
     } catch (err) { msg($('#gMsg'), authError(err)); }
     btn.disabled = false; btn.classList.remove('loading');
   });
@@ -61,7 +61,7 @@ export async function startAuth(onUser) {
     if (!isVerified(u)) { $('#vEmail').textContent = u.email; show('verify'); onUser(null, F); return; }
     show(null); onUser(u, F);
   }
-  F.A.getRedirectResult(F.auth).catch(e => msg($('#gMsg'), authError(e)));
+  redirectResult(F).catch(e => msg($('#gMsg'), authError(e)));
   let first = true;
   setTimeout(() => { if (first) show('gate'); }, 6000);
   F.A.onAuthStateChanged(F.auth, u => { first = false; handle(u); });

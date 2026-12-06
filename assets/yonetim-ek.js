@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062158';
-import { qrDataUrl } from './qr.js?v=202612062158';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062207';
+import { qrDataUrl } from './qr.js?v=202612062207';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +24,7 @@ export function initEk(F, toast, authError) {
   initYon(F, S, toast, authError, me);
   initSecim(F, toast, authError);
   initPrf(F, toast, authError);
+  initYrm(F, toast, authError);
 }
 
 /* =============== BLOG =============== */
@@ -450,4 +451,39 @@ export function initPrf(F, toast, authError) {
   $('#prfQ').addEventListener('input', e => { q = e.target.value; render(); });
   S.onSnapshot(S.collection(F.db, 'profiller'), snap => { list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => `${a.ad} ${a.soyad}`.localeCompare(`${b.ad} ${b.soyad}`, 'tr')); render(); },
     err => { $('#prfList').innerHTML = `<tr><td colspan="6" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+}
+
+/* =============== YORUMLAR =============== */
+export function initYrm(F, toast, authError) {
+  const S = F.F; let list = [], titles = {};
+  const loadTitles = async () => {
+    for (const [col, k] of [['haberler', 'haber'], ['makaleler', 'blog']]) {
+      try { (await S.getDocs(S.collection(F.db, col))).docs.forEach(d => { titles[k + ':' + d.id] = d.data().baslik; }); } catch (e) {}
+    }
+    render();
+  };
+  function render() {
+    const f = $('#yrmF').value, q = trLower($('#yrmQ').value);
+    const rows = list.filter(c => (!f || c.durum === f) && (!q || trLower(`${c.metin} ${c.adSoyad} ${c.kullaniciAdi}`).includes(q)));
+    $('#yrmCount').textContent = `${rows.length} yorum`;
+    $('#yrmList').innerHTML = rows.length ? rows.slice(0, 300).map(c => `<tr data-id="${esc(c.id)}"${c.durum === 'gizli' ? ' style="opacity:.55"' : ''}>
+      <td style="max-width:420px"><b style="font-weight:500;white-space:pre-wrap">${esc(c.metin)}</b></td>
+      <td>${esc(c.adSoyad)}<small>@${esc(c.kullaniciAdi)}</small></td>
+      <td><a href="${c.hedef === 'blog' ? 'blog#' : 'haberler#'}${encodeURIComponent(c.hedefId)}" target="_blank" style="text-decoration:underline">${esc(titles[c.hedef + ':' + c.hedefId] || (c.hedef === 'blog' ? 'Blog yazısı' : 'Haber'))}</a></td>
+      <td>${fmtDT(c.olusturuldu)}</td>
+      <td style="white-space:nowrap"><button type="button" class="link y-hide">${c.durum === 'gizli' ? 'Göster' : 'Gizle'}</button> <button type="button" class="del y-del">Sil</button></td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">Yorum yok.</td></tr>';
+    $('#yrmList').querySelectorAll('.y-del').forEach(b => armDelete(b, async () => {
+      try { await S.deleteDoc(S.doc(F.db, 'yorumlar', b.closest('tr').dataset.id)); toast('Yorum silindi'); } catch (err) { toast(authError(err)); }
+    }));
+  }
+  $('#yrmList').addEventListener('click', async e => {
+    const b = e.target.closest('.y-hide'); if (!b) return;
+    const c = list.find(x => x.id === b.closest('tr').dataset.id);
+    try { await S.updateDoc(S.doc(F.db, 'yorumlar', c.id), { durum: c.durum === 'gizli' ? 'yayinda' : 'gizli' }); } catch (err) { toast(authError(err)); }
+  });
+  $('#yrmF').addEventListener('change', render); $('#yrmQ').addEventListener('input', render);
+  S.onSnapshot(S.collection(F.db, 'yorumlar'), snap => { list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.olusturuldu?.toMillis?.() || Date.now()) - (a.olusturuldu?.toMillis?.() || Date.now())); render(); },
+    err => { $('#yrmList').innerHTML = `<tr><td colspan="5" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+  loadTitles();
 }

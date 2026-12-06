@@ -1,5 +1,5 @@
 /* TBS üyelik başvurusu — giriş zorunlu, çok adımlı form → Firestore (+ Google Form yedeği) */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202612062158';
+import { fb, ready, authError, googleLogin, checkAdmin, emailLogin, redirectResult } from './fb.js?v=202612062207';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,7 +23,7 @@ async function boot() {
   show('loading');
   try { F = await Promise.race([fb(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000))]); }
   catch (e) { show('noConfig'); $('#noConfigText').textContent = 'Giriş sistemi yüklenemedi. İnternet bağlantını ya da tarayıcının reklam/izleyici engelleyicisini (Brave Shields vb.) kontrol edip sayfayı yenile.'; return; }
-  F.A.getRedirectResult(F.auth).catch(e => msg($('#gMsg'), authError(e)));
+  redirectResult(F).catch(e => msg($('#gMsg'), authError(e)));
   let first = true;
   setTimeout(() => { if (first && !ui.loading.hidden) show('gate'); }, 6000);
   F.A.onAuthStateChanged(F.auth, u => { first = false; onUser(u); });
@@ -85,7 +85,7 @@ $('#gEmailForm').addEventListener('submit', async e => {
       const cred = await F.A.createUserWithEmailAndPassword(F.auth, mail, pw);
       await F.A.sendEmailVerification(cred.user, { url: new URL('basvuru', location.href).href });
     } else {
-      await F.A.signInWithEmailAndPassword(F.auth, mail, pw);
+      await emailLogin(F, mail, pw);
     }
   } catch (err) { msg($('#gMsg'), authError(err)); }
   btn.disabled = false; btn.classList.remove('loading');

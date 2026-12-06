@@ -202,6 +202,47 @@ service cloud.firestore {
             || getAfter(/databases/$(database)/documents/profiller/$(request.auth.uid)).data.kullaniciAdi != ad));
     }
 
+    // ---- Yorumlar — giriş + profil şart; ad/kullanıcı adı profille eşleşmeli; 30 sn'de en fazla 1 yorum ----
+    function profilDoc() { return get(/databases/$(database)/documents/profiller/$(request.auth.uid)).data; }
+    function hedefYayinda(h, hid) {
+      return (h == 'haber' && exists(/databases/$(database)/documents/haberler/$(hid))
+                && get(/databases/$(database)/documents/haberler/$(hid)).data.yayinda == true)
+          || (h == 'blog' && exists(/databases/$(database)/documents/makaleler/$(hid))
+                && get(/databases/$(database)/documents/makaleler/$(hid)).data.yayinda == true);
+    }
+    function yorumHizi() {
+      return getAfter(/databases/$(database)/documents/yorumSayac/$(request.auth.uid)).data.son == request.time
+        && (!exists(/databases/$(database)/documents/yorumSayac/$(request.auth.uid))
+            || get(/databases/$(database)/documents/yorumSayac/$(request.auth.uid)).data.son < request.time - duration.value(30, 's'));
+    }
+    function validYorum() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['hedef','hedefId','uid','kullaniciAdi','adSoyad','metin','durum','olusturuldu'])
+        && d.uid == request.auth.uid
+        && d.hedef in ['haber','blog'] && str(d.hedefId, 1, 60)
+        && exists(/databases/$(database)/documents/profiller/$(request.auth.uid))
+        && d.kullaniciAdi == profilDoc().kullaniciAdi
+        && d.adSoyad == profilDoc().ad + ' ' + profilDoc().soyad
+        && str(d.metin, 2, 1000)
+        && d.durum == 'yayinda'
+        && d.olusturuldu == request.time
+        && hedefYayinda(d.hedef, d.hedefId)
+        && yorumHizi();
+    }
+    match /yorumlar/{id} {
+      allow read: if resource.data.durum == 'yayinda' || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if verified() && validYorum();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum'])
+        && request.resource.data.durum in ['yayinda','gizli'];
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+    match /yorumSayac/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['son']) && request.resource.data.son == request.time;
+    }
+
     function secimDoc(id) { return get(/databases/$(database)/documents/secimler/$(id)).data; }
     function oylamaAcik(id) {
       let s = secimDoc(id);

@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202612062158">
+<link rel="stylesheet" href="assets/style.css?v=202612062207">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -268,7 +268,7 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
   </div>
   <span class="eyebrow">Yönetim paneli</span>
-  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yorumlar">Yorumlar</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
   <div id="tabBasvuru">
   <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
@@ -434,6 +434,13 @@ body.drawer-open{overflow:hidden}
    <div class="filters"><input id="prfQ" type="search" placeholder="Ad, kullanıcı adı, kod ara…" aria-label="Profil ara"><span class="cnt" id="prfCount"></span></div>
    <div class="tbl-wrap"><table class="list sm"><thead><tr><th></th><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Kod</th><th>Görünürlük</th><th></th></tr></thead><tbody id="prfList"><tr><td colspan="6" class="empty">Yükleniyor…</td></tr></tbody></table></div>
   </div>
+
+  <div id="tabYrm" hidden>
+   <h1 class="adm-h1">Yorumlar<span class="dot">.</span></h1>
+   <p class="adm-sub">Haberlere ve blog yazılarına yapılan yorumlar (en yeniler üstte). Uygunsuz yorumu gizleyebilir ya da silebilirsin.</p>
+   <div class="filters"><select id="yrmF" aria-label="Filtre"><option value="">Tümü</option><option value="yayinda">Yayında</option><option value="gizli">Gizlenmiş</option></select><input id="yrmQ" type="search" placeholder="Yorum, kişi ara…" aria-label="Yorum ara"><span class="cnt" id="yrmCount"></span></div>
+   <div class="tbl-wrap"><table class="list sm"><thead><tr><th>Yorum</th><th>Yazan</th><th>Gönderi</th><th>Tarih</th><th></th></tr></thead><tbody id="yrmList"><tr><td colspan="5" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+  </div>
   <div id="tabYon" hidden>
    <h1 class="adm-h1">Yöneticiler<span class="dot">.</span></h1>
    <p class="adm-sub">Buraya eklenen kişiler yönetim paneline tam erişir: başvurular, içerik, sertifikalar ve bakım modu dahil. Yönetici ekleyip çıkarma yetkisi yalnızca ana yetkililerdedir. Eklenen kişi aynı e-postayla Google ile ya da doğrulanmış e-posta/şifre ile giriş yapmalıdır.</p>
@@ -465,8 +472,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202612062158"></script>
-<script src="assets/firebase-config.js?v=202612062158"></script>
+<script src="assets/iller.js?v=202612062207"></script>
+<script src="assets/firebase-config.js?v=202612062207"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202612062158"></script>
+<script type="module" src="assets/yonetim.js?v=202612062207"></script>
 </body></html>
