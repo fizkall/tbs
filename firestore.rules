@@ -10,6 +10,7 @@ rules_version = '2';
 //   sertifikalar/{KOD}   → doğrulanabilir sertifikalar (kodu bilen okur, liste yalnızca yöneticiye)
 //   gorusler             → /gorus formundan gelen görüşler (herkes gönderir, yalnızca yönetici okur)
 //   ayarlar/site         → bakım modu
+//   secimler/{id}        → seçimler (gizli oy: katilim + sayim alt koleksiyonları)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -164,6 +165,77 @@ service cloud.firestore {
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum'])
         && request.resource.data.durum in ['yeni','okundu','yanitlandi'];
+    }
+
+    // ---- Seçimler — gizli oy: katilim/{uid} kimin oy verdiğini, sayim/toplam yalnızca toplamları tutar ----
+    function secimDoc(id) { return get(/databases/$(database)/documents/secimler/$(id)).data; }
+    function oylamaAcik(id) {
+      let s = secimDoc(id);
+      return s.durum == 'acik' && (s.bitis == null || request.time < s.bitis);
+    }
+    function oyHakki(id) {
+      let s = secimDoc(id);
+      return verified() && (
+        s.secmen == 'herkes'
+        || (s.secmen == 'uye'
+            && exists(/databases/$(database)/documents/basvurular/$(request.auth.uid))
+            && get(/databases/$(database)/documents/basvurular/$(request.auth.uid)).data.durum == 'kabul')
+        || (s.secmen == 'liste'
+            && exists(/databases/$(database)/documents/secimler/$(id)/secmenler/$(request.auth.token.email)))
+      );
+    }
+    function birArtti(n, o, k) { return !(k in o) || n[k] == o[k] || n[k] == o[k] + 1; }
+    function gecerliOy(id) {
+      let o = resource.data.oylar;
+      let n = request.resource.data.oylar;
+      return signedIn() && oylamaAcik(id) && oyHakki(id)
+        && !exists(/databases/$(database)/documents/secimler/$(id)/katilim/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/secimler/$(id)/katilim/$(request.auth.uid))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['oylar','toplam'])
+        && request.resource.data.toplam == resource.data.toplam + 1
+        && n.diff(o).addedKeys().size() == 0 && n.diff(o).removedKeys().size() == 0
+        && n.diff(o).changedKeys().size() == 1
+        && birArtti(n, o, 'a0') && birArtti(n, o, 'a1') && birArtti(n, o, 'a2') && birArtti(n, o, 'a3') && birArtti(n, o, 'a4')
+        && birArtti(n, o, 'a5') && birArtti(n, o, 'a6') && birArtti(n, o, 'a7') && birArtti(n, o, 'a8') && birArtti(n, o, 'a9');
+    }
+    function validSecim() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['baslik','aciklama','adaylar','secmen','durum','sonucAcik','bitis','olusturan','olusturuldu','guncellendi'])
+        && str(d.baslik, 3, 140) && str(d.aciklama, 0, 2000)
+        && d.adaylar is list && d.adaylar.size() >= 1 && d.adaylar.size() <= 10
+        && d.secmen in ['herkes','uye','liste']
+        && d.durum in ['taslak','acik','kapali']
+        && d.sonucAcik is bool
+        && (d.bitis == null || d.bitis is timestamp);
+    }
+    match /secimler/{id} {
+      allow read: if resource.data.durum in ['acik','kapali'] || isAdmin();
+      allow create: if isAdmin() && validSecim() && request.resource.data.durum == 'taslak';
+      allow update: if isAdmin() && validSecim()
+        && (resource.data.durum == 'taslak' || request.resource.data.adaylar == resource.data.adaylar);
+      allow delete: if isAdmin() && resource.data.durum != 'acik';
+
+      match /secmenler/{email} {
+        allow get: if (signedIn() && request.auth.token.email == email) || isAdmin();
+        allow list, write: if isAdmin();
+      }
+      match /katilim/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow list: if isAdmin();
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['oy']) && request.resource.data.oy == true
+          && oylamaAcik(id) && oyHakki(id)
+          && getAfter(/databases/$(database)/documents/secimler/$(id)/sayim/toplam).data.toplam
+             == get(/databases/$(database)/documents/secimler/$(id)/sayim/toplam).data.toplam + 1;
+        allow delete: if isAdmin() && secimDoc(id).durum != 'acik';
+      }
+      match /sayim/{doc} {
+        allow read: if isAdmin() || secimDoc(id).sonucAcik == true;
+        allow create: if isAdmin() && doc == 'toplam' && secimDoc(id).durum == 'taslak'
+          && request.resource.data.keys().hasOnly(['oylar','toplam']) && request.resource.data.toplam == 0;
+        allow update: if doc == 'toplam' && gecerliOy(id);
+        allow delete: if isAdmin() && secimDoc(id).durum != 'acik';
+      }
     }
 
     // ---- Ek yöneticiler — yalnızca ana yetkililer ekler/çıkarır ----

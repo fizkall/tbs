@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202612041924">
+<link rel="stylesheet" href="assets/style.css?v=202612062136">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -214,6 +214,26 @@ body.drawer-open{overflow:hidden}
 .adm-list-item .del{margin-left:12px;color:var(--red-d);font-weight:800;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline}
 .adm-list-item .del.armed{background:var(--red);color:#fff;padding:6px 10px;text-decoration:none}
 </style>
+<style>
+.aday-row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:start;background:var(--g3);padding:12px;margin-bottom:10px}
+.aday-row .ap{width:64px;height:64px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:900;cursor:pointer;overflow:hidden;position:relative}
+.aday-row .ap img{width:100%;height:100%;object-fit:cover}
+.aday-row .ap input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.aday-row input[type=text],.aday-row textarea{width:100%;font:inherit;padding:8px 10px;border:0;border-bottom:2px solid var(--line);background:#fff;margin-bottom:6px}
+.aday-row textarea{font-size:.88rem;resize:vertical;min-height:0;height:auto}
+.aday-row .x{color:var(--red-d);font-weight:900;font-size:1.2rem;padding:4px 8px}
+.aday-row.locked input,.aday-row.locked textarea{background:transparent;border-color:transparent}
+.sec-ctrl{background:#fff;padding:22px 26px;margin-bottom:18px;border-left:6px solid var(--navy)}
+.sec-ctrl .sc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.sec-ctrl .sc-btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sec-ctrl .adm-btn[hidden]{display:none}
+.el-badge{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;background:var(--g2)}
+.el-badge.acik{background:#1d9b55;color:#fff}.el-badge.kapali{background:var(--navy);color:#fff}
+.res-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:12px;align-items:center;margin-top:10px;font-size:.92rem}
+.res-row .bar{height:12px;background:var(--g2)}.res-row .bar i{display:block;height:100%;background:var(--red)}
+.res-row em{font-style:normal;font-weight:800}
+#sRes{margin-top:16px}
+</style>
 </head>
 <body class="adm">
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -248,7 +268,7 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
   </div>
   <span class="eyebrow">Yönetim paneli</span>
-  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
   <div id="tabBasvuru">
   <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
@@ -375,6 +395,38 @@ body.drawer-open{overflow:hidden}
    <div class="tbl-wrap"><table class="list sm"><thead><tr><th>Mesaj</th><th>Konu</th><th>Gönderen</th><th>Tarih</th></tr></thead><tbody id="grList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
   </div>
 
+
+  <div id="tabSecim" hidden>
+   <h1 class="adm-h1">Seçimler<span class="dot">.</span></h1>
+   <p class="adm-sub">Seçim oluştur, adayları ekle, oylamayı başlat ve bitir. Oylar gizlidir: sistem kimin oy kullandığını tutar ama kime verdiğini tutmaz, yalnızca toplamları sayar. Sonuçları yayınlayana kadar sadece yöneticiler görür. Adaylar oylama başladıktan sonra değiştirilemez.</p>
+   <div class="ed-grid news">
+    <div>
+    <form class="ed-form" id="secForm" novalidate>
+     <div class="ed-head"><b id="secFormTitle">Yeni seçim</b><button type="button" class="link" id="sNew">+ Yeni</button></div>
+     <div class="field"><label for="sBaslik">Seçimin adı *</label><input id="sBaslik" maxlength="140" placeholder="ör. 2027 Genel Başkanlık Seçimi"></div>
+     <div class="field"><label for="sAciklama">Açıklama</label><textarea id="sAciklama" maxlength="2000" rows="3" placeholder="Seçimle ilgili kısa bilgi, kurallar…"></textarea></div>
+     <div class="row2"><div class="field"><label for="sSecmen">Kimler oy kullanabilir?</label><select id="sSecmen"><option value="liste">Seçmen listesindeki e-postalar</option><option value="uye">Başvurusu kabul edilen üyeler</option><option value="herkes">Giriş yapan herkes</option></select></div>
+      <div class="field"><label for="sBitis">Bitiş (isteğe bağlı)</label><input id="sBitis" type="datetime-local"></div></div>
+     <div class="field"><label>Adaylar * <span class="opt">(en fazla 10)</span></label><div id="sAdaylar"></div><button type="button" class="link" id="sAdayEkle">+ Aday ekle</button></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="sSave">Kaydet</button><button type="button" class="del" id="sDel" hidden>Sil</button></div>
+    </form>
+    <div class="bulk" id="sListeBox" hidden>
+     <b style="display:block;margin-bottom:6px">Seçmen listesi <span id="sListeCount" class="hint" style="margin:0"></span></b>
+     <p class="hint">Oy kullanabilecek kişilerin e-posta adreslerini yaz (her satıra bir tane ya da virgülle). Kişiler bu adresle Google'dan ya da doğrulanmış e-posta/şifre ile giriş yapmalı. Kaydedince liste bununla değiştirilir.</p>
+     <textarea id="sListe" placeholder="ornek1@gmail.com&#10;ornek2@gmail.com"></textarea>
+     <div class="row"><button type="button" class="sbtn" id="sListeKaydet">Listeyi kaydet</button><span class="hint" id="sListeMsg" style="margin:0"></span></div>
+    </div>
+    </div>
+    <div>
+     <div class="sec-ctrl" id="sCtrl" hidden>
+      <div class="sc-top"><span class="el-badge" id="sDurum">Taslak</span><b id="sKatilim">0 oy</b></div>
+      <div class="sc-btns"><button type="button" class="adm-btn red" id="sAc">Oylamayı başlat</button><button type="button" class="adm-btn" id="sKapat">Oylamayı bitir</button><button type="button" class="adm-btn" id="sSonuc">Sonuçları yayınla</button><a class="link" id="sView" href="secim" target="_blank">Seçim sayfası ↗</a></div>
+      <div id="sRes"></div>
+     </div>
+     <div class="tbl-wrap"><table class="list sm"><thead><tr><th>Seçim</th><th>Durum</th><th>Sonuç</th></tr></thead><tbody id="secList"><tr><td colspan="3" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+    </div>
+   </div>
+  </div>
   <div id="tabYon" hidden>
    <h1 class="adm-h1">Yöneticiler<span class="dot">.</span></h1>
    <p class="adm-sub">Buraya eklenen kişiler yönetim paneline tam erişir: başvurular, içerik, sertifikalar ve bakım modu dahil. Yönetici ekleyip çıkarma yetkisi yalnızca ana yetkililerdedir. Eklenen kişi aynı e-postayla Google ile ya da doğrulanmış e-posta/şifre ile giriş yapmalıdır.</p>
@@ -406,8 +458,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202612041924"></script>
-<script src="assets/firebase-config.js?v=202612041924"></script>
+<script src="assets/iller.js?v=202612062136"></script>
+<script src="assets/firebase-config.js?v=202612062136"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202612041924"></script>
+<script type="module" src="assets/yonetim.js?v=202612062136"></script>
 </body></html>

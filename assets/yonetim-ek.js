@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612041924';
-import { ADMINS } from './fb.js?v=202612041924';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062136';
+import { ADMINS } from './fb.js?v=202612062136';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,6 +22,7 @@ export function initEk(F, toast, authError) {
   initCert(F, S, toast, authError, me);
   initGorus(F, S, toast, authError);
   initYon(F, S, toast, authError, me);
+  initSecim(F, toast, authError);
 }
 
 /* =============== BLOG =============== */
@@ -292,4 +293,155 @@ function initYon(F, S, toast, authError, me) {
   render();
   S.onSnapshot(S.collection(F.db, 'yoneticiler'), snap => { extra = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id)); render(); },
     err => { $('#yonList').innerHTML = `<p class="adm-list-item">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</p>`; });
+}
+
+/* =============== SEÇİMLER =============== */
+const SLOTS = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
+const SDUR = { taslak: 'Taslak', acik: 'Oylama açık', kapali: 'Oylama kapandı' };
+const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toLocaleUpperCase('tr')).join('') || '?';
+export function initSecim(F, toast, authError) {
+  const S = F.F, me = () => (F.auth.currentUser && F.auth.currentUser.email || '').toLowerCase();
+  let list = [], edit = null, adaylar = [], sayimUnsub = null, katUnsub = null, cur = null, kat = 0, sayim = null;
+  const form = $('#secForm');
+  const locked = () => cur && cur.durum !== 'taslak';
+  function drawAdaylar() {
+    const lk = locked();
+    $('#sAdaylar').innerHTML = adaylar.length ? adaylar.map((a, i) => `<div class="aday-row${lk ? ' locked' : ''}" data-i="${i}">
+      <label class="ap" title="Fotoğraf seç">${a.foto ? `<img src="${a.foto}" alt="">` : esc(ini(a.ad))}${lk ? '' : '<input type="file" accept="image/*" aria-label="Aday fotoğrafı">'}</label>
+      <div><input type="text" class="a-ad" maxlength="80" placeholder="Aday adı soyadı" value="${esc(a.ad)}" ${lk ? 'readonly' : ''}><textarea class="a-ac" rows="2" maxlength="300" placeholder="Kısa tanıtım (isteğe bağlı)" ${lk ? 'readonly' : ''}>${esc(a.aciklama)}</textarea></div>
+      ${lk ? '<span></span>' : '<button type="button" class="x" aria-label="Adayı çıkar">×</button>'}</div>`).join('') : '<p class="hint">Henüz aday yok.</p>';
+    $('#sAdayEkle').hidden = lk || adaylar.length >= 10;
+  }
+  $('#sAdaylar').addEventListener('input', e => {
+    const r = e.target.closest('.aday-row'); if (!r) return; const a = adaylar[+r.dataset.i];
+    if (e.target.classList.contains('a-ad')) a.ad = e.target.value; if (e.target.classList.contains('a-ac')) a.aciklama = e.target.value;
+  });
+  $('#sAdaylar').addEventListener('change', async e => {
+    if (e.target.type !== 'file') return; const r = e.target.closest('.aday-row'), f = e.target.files[0]; if (!f) return;
+    try { adaylar[+r.dataset.i].foto = await shrinkImage(f, { max: 360, limit: 70000 }); drawAdaylar(); } catch (err) { toast(err.message); }
+  });
+  $('#sAdaylar').addEventListener('click', e => { const x = e.target.closest('.x'); if (!x) return; adaylar.splice(+x.closest('.aday-row').dataset.i, 1); drawAdaylar(); });
+  $('#sAdayEkle').addEventListener('click', () => {
+    const used = new Set(adaylar.map(a => a.id)); const id = SLOTS.find(s => !used.has(s)); if (!id) return;
+    adaylar.push({ id, ad: '', aciklama: '', foto: '' }); drawAdaylar();
+    $('#sAdaylar .aday-row:last-child .a-ad')?.focus();
+  });
+  const toInputDT = ts => { if (!ts || !ts.toDate) return ''; const d = ts.toDate(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+
+  function stopLive() { sayimUnsub && sayimUnsub(); katUnsub && katUnsub(); sayimUnsub = katUnsub = null; sayim = null; kat = 0; }
+  function fresh() {
+    stopLive(); edit = null; cur = null; form.reset(); adaylar = [{ id: 'a0', ad: '', aciklama: '', foto: '' }, { id: 'a1', ad: '', aciklama: '', foto: '' }];
+    $('#secFormTitle').textContent = 'Yeni seçim'; $('#sDel').hidden = true; $('#sCtrl').hidden = true; $('#sListeBox').hidden = true;
+    drawAdaylar(); renderList();
+  }
+  function fill(s) {
+    const same = edit === s.id; edit = s.id; cur = s;
+    $('#sBaslik').value = s.baslik || ''; $('#sAciklama').value = s.aciklama || ''; $('#sSecmen').value = s.secmen || 'liste'; $('#sBitis').value = toInputDT(s.bitis);
+    adaylar = (s.adaylar || []).map(a => ({ ...a })); drawAdaylar();
+    $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = s.durum === 'acik'; $('#sCtrl').hidden = false;
+    $('#sListeBox').hidden = s.secmen !== 'liste';
+    ctrl(); renderList();
+    if (!same) {
+      stopLive();
+      sayimUnsub = S.onSnapshot(S.doc(F.db, 'secimler', s.id, 'sayim', 'toplam'), d => { sayim = d.exists() ? d.data() : null; ctrl(); }, () => {});
+      katUnsub = S.onSnapshot(S.collection(F.db, 'secimler', s.id, 'katilim'), q => { kat = q.size; ctrl(); }, () => {});
+      if (s.secmen === 'liste') loadListe(s.id);
+    }
+  }
+  async function loadListe(id) {
+    try { const q = await S.getDocs(S.collection(F.db, 'secimler', id, 'secmenler')); $('#sListe').value = q.docs.map(d => d.id).sort().join('\n'); $('#sListeCount').textContent = `(${q.size} kişi)`; }
+    catch (e) { $('#sListeMsg').textContent = authError(e); }
+  }
+  function ctrl() {
+    if (!cur) return;
+    const d = cur.durum;
+    $('#sDurum').textContent = SDUR[d]; $('#sDurum').className = 'el-badge ' + d;
+    $('#sKatilim').textContent = `${sayim ? sayim.toplam || 0 : 0} oy · ${kat} katılım`;
+    $('#sAc').hidden = d === 'acik'; $('#sAc').textContent = d === 'kapali' ? 'Oylamayı yeniden aç' : 'Oylamayı başlat';
+    $('#sKapat').hidden = d !== 'acik';
+    $('#sSonuc').hidden = d === 'taslak'; $('#sSonuc').textContent = cur.sonucAcik ? 'Sonuçları gizle' : 'Sonuçları yayınla';
+    const oy = (sayim && sayim.oylar) || {}, tot = (sayim && sayim.toplam) || 0;
+    $('#sRes').innerHTML = d === 'taslak' ? '<p class="hint">Oylama başlayınca oylar burada canlı görünür.</p>' : cur.adaylar.map(a => ({ a, n: oy[a.id] || 0 })).sort((x, y) => y.n - x.n)
+      .map(r => `<div class="res-row"><b>${esc(r.a.ad)}</b><div class="bar"><i style="width:${tot ? r.n / tot * 100 : 0}%"></i></div><em>${r.n}</em></div>`).join('');
+  }
+  function renderList() {
+    $('#secList').innerHTML = list.length ? list.map(s => `<tr data-id="${esc(s.id)}" tabindex="0" class="${edit === s.id ? 'on' : ''}"><td><b>${esc(s.baslik)}</b><small>${(s.adaylar || []).length} aday</small></td><td><span class="el-badge ${s.durum}">${SDUR[s.durum]}</span></td><td>${s.sonucAcik ? 'Yayında' : '—'}</td></tr>`).join('')
+      : '<tr><td colspan="3" class="empty">Henüz seçim yok.</td></tr>';
+  }
+  $('#secList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { fill(list.find(s => s.id === tr.dataset.id)); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  $('#sNew').addEventListener('click', fresh);
+  $('#sSecmen').addEventListener('change', e => { $('#sListeBox').hidden = !edit || e.target.value !== 'liste'; });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const baslik = $('#sBaslik').value.trim();
+    const ad = adaylar.map(a => ({ id: a.id, ad: a.ad.trim(), aciklama: (a.aciklama || '').trim(), foto: a.foto || '' }));
+    if (baslik.length < 3) return toast('Seçimin adını yaz.');
+    if (!ad.length) return toast('En az bir aday ekle.');
+    if (ad.some(a => a.ad.length < 2)) return toast('Her adayın adını yaz.');
+    const bv = $('#sBitis').value;
+    const data = { baslik, aciklama: $('#sAciklama').value.trim(), secmen: $('#sSecmen').value, bitis: bv ? S.Timestamp.fromDate(new Date(bv)) : null, guncellendi: S.serverTimestamp() };
+    if (!locked()) data.adaylar = ad;
+    const btn = $('#sSave'); btn.disabled = true;
+    try {
+      if (edit) await S.updateDoc(S.doc(F.db, 'secimler', edit), data);
+      else { const r = await S.addDoc(S.collection(F.db, 'secimler'), { ...data, adaylar: ad, durum: 'taslak', sonucAcik: false, olusturan: me(), olusturuldu: S.serverTimestamp() }); edit = r.id; }
+      toast('Seçim kaydedildi');
+      $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = false; $('#sListeBox').hidden = data.secmen !== 'liste';
+    } catch (err) { toast(authError(err)); }
+    btn.disabled = false;
+  });
+
+  $('#sAc').addEventListener('click', async () => {
+    if (!cur) return;
+    if (cur.secmen === 'liste' && !$('#sListe').value.trim()) return toast('Önce seçmen listesini kaydet.');
+    const btn = $('#sAc'); btn.disabled = true;
+    try {
+      const b = S.writeBatch(F.db);
+      if (cur.durum === 'taslak') b.set(S.doc(F.db, 'secimler', cur.id, 'sayim', 'toplam'), { toplam: 0, oylar: Object.fromEntries(cur.adaylar.map(a => [a.id, 0])) });
+      b.update(S.doc(F.db, 'secimler', cur.id), { durum: 'acik', guncellendi: S.serverTimestamp() });
+      await b.commit(); toast('Oylama başladı');
+    } catch (err) { toast(authError(err)); }
+    btn.disabled = false;
+  });
+  const setF = async (patch, ok) => { try { await S.updateDoc(S.doc(F.db, 'secimler', cur.id), { ...patch, guncellendi: S.serverTimestamp() }); toast(ok); } catch (err) { toast(authError(err)); } };
+  $('#sKapat').addEventListener('click', () => cur && setF({ durum: 'kapali' }, 'Oylama bitti'));
+  $('#sSonuc').addEventListener('click', () => cur && setF({ sonucAcik: !cur.sonucAcik }, cur.sonucAcik ? 'Sonuçlar gizlendi' : 'Sonuçlar yayınlandı'));
+
+  $('#sListeKaydet').addEventListener('click', async () => {
+    if (!edit) return toast('Önce seçimi kaydet.');
+    const mails = [...new Set($('#sListe').value.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
+    const bad = mails.filter(m => !/^[^\s@/]+@[^\s@/]+\.[^\s@/]{2,}$/.test(m));
+    if (bad.length) return toast('Geçersiz e-posta: ' + bad.slice(0, 3).join(', '));
+    const btn = $('#sListeKaydet'), m = $('#sListeMsg'); btn.disabled = true; m.textContent = 'Kaydediliyor…';
+    try {
+      const old = (await S.getDocs(S.collection(F.db, 'secimler', edit, 'secmenler'))).docs.map(d => d.id);
+      const ops = [...old.filter(x => !mails.includes(x)).map(x => ['d', x]), ...mails.filter(x => !old.includes(x)).map(x => ['s', x])];
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = S.writeBatch(F.db);
+        ops.slice(i, i + 400).forEach(([t, x]) => { const r = S.doc(F.db, 'secimler', edit, 'secmenler', x); t === 'd' ? b.delete(r) : b.set(r, { eklendi: true }); });
+        await b.commit();
+      }
+      m.textContent = 'Kaydedildi.'; $('#sListeCount').textContent = `(${mails.length} kişi)`; $('#sListe').value = mails.sort().join('\n');
+    } catch (err) { m.textContent = authError(err); }
+    btn.disabled = false;
+  });
+
+  armDelete($('#sDel'), async () => {
+    const id = edit; if (!id) return;
+    try {
+      for (const sub of ['katilim', 'secmenler', 'sayim']) {
+        const q = await S.getDocs(S.collection(F.db, 'secimler', id, sub));
+        for (let i = 0; i < q.docs.length; i += 400) { const b = S.writeBatch(F.db); q.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
+      }
+      await S.deleteDoc(S.doc(F.db, 'secimler', id)); toast('Seçim silindi'); fresh();
+    } catch (err) { toast(authError(err)); }
+  });
+
+  S.onSnapshot(S.collection(F.db, 'secimler'), snap => {
+    list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.olusturuldu?.toMillis?.() || Date.now()) - (a.olusturuldu?.toMillis?.() || Date.now()));
+    renderList();
+    if (edit) { const s = list.find(x => x.id === edit); if (s) { cur = s; $('#sDel').hidden = s.durum === 'acik'; ctrl(); if (!$('#sAdaylar').contains(document.activeElement)) { adaylar = s.adaylar.map(a => ({ ...a })); drawAdaylar(); } } }
+  }, err => { $('#secList').innerHTML = `<tr><td colspan="3" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+  fresh();
 }

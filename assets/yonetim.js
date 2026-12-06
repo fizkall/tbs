@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202612041924';
+import { fb, ready, authError, googleLogin, checkAdmin } from './fb.js?v=202612062136';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -15,7 +15,7 @@ const toast = t => { const el = $('#admToast'); el.textContent = t; el.classList
 let F, unsub = null, rows = [], openId = null, contentInit = false;
 
 /* ---------- sekmeler ---------- */
-const TABS = { basvurular: 'tabBasvuru', temsilcilikler: 'tabTem', haberler: 'tabHaber', sertifikalar: 'tabSert', gorusler: 'tabGorus', yoneticiler: 'tabYon' };
+const TABS = { basvurular: 'tabBasvuru', temsilcilikler: 'tabTem', haberler: 'tabHaber', sertifikalar: 'tabSert', gorusler: 'tabGorus', secimler: 'tabSecim', yoneticiler: 'tabYon' };
 function setKind(kind) {
   $$('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
   $('#kindHaber').hidden = kind !== 'haber'; $('#kindBlog').hidden = kind !== 'blog';
@@ -116,7 +116,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612041924').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612041924').then(m => m.initEk(F, toast, authError)).catch(e => { console.error(e); toast('Ek sekmeler yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612062136').then(m => m.initContent(F, toast, authError)).catch(e => { console.error(e); toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612062136').then(m => m.initEk(F, toast, authError)).catch(e => { console.error(e); toast('Ek sekmeler yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -173,7 +173,7 @@ async function initMap() {
   if (map || !window.L) return;
   map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
   try {
-    const { loadGeo } = await import('./harita.js?v=202612041924');
+    const { loadGeo } = await import('./harita.js?v=202612062136');
     const { tr, dunya } = await loadGeo();
     L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
     L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);
