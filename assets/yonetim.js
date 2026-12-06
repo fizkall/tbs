@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin, emailLogin, redirectResult } from './fb.js?v=202612062207';
+import { fb, ready, authError, googleLogin, checkAdmin, redirectResult } from './fb.js?v=202612062212';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,8 +47,9 @@ async function boot() {
     if (unsub) { unsub(); unsub = null; }
     if (!u) return view('admLogin');
     $$('.admEmail').forEach(e => e.textContent = u.email);
-    const pw = u.providerData.some(p => p.providerId === 'password');
-    if (pw && !u.emailVerified) { $('#deniedWhy').textContent = 'E-posta adresin doğrulanmamış. Google ile giriş yap ya da e-postandaki doğrulama bağlantısına tıkla.'; return view('admDenied'); }
+    let prov = '';
+    try { prov = (await u.getIdTokenResult()).signInProvider; } catch (e) {}
+    if (prov !== 'google.com') { $('#deniedWhy').textContent = 'Yönetim paneline yalnızca Google hesabıyla girilebilir. Çıkış yapıp “Google ile giriş yap”ı kullan.'; return view('admDenied'); }
     if (!(await checkAdmin(F, u))) { $('#deniedWhy').innerHTML = `<b>${esc(u.email)}</b> yönetici listesinde değil.`; return view('admDenied'); }
     view('admApp'); listen(); initBakim();
   });
@@ -59,15 +60,6 @@ $('#lGoogle').addEventListener('click', async () => {
   $('#lMsg').textContent = '';
   if (!F) { $('#lMsg').textContent = 'Firebase henüz yüklenmedi, birkaç saniye sonra tekrar dene.'; return; }
   try { await googleLogin(F); } catch (e) { $('#lMsg').textContent = authError(e) + (e && e.code ? '' : ' ' + (e && e.message || '')); }
-});
-$('#lForm').addEventListener('submit', async e => {
-  e.preventDefault(); $('#lMsg').textContent = '';
-  try { await emailLogin(F, $('#lMail').value.trim(), $('#lPass').value); }
-  catch (err) { $('#lMsg').textContent = authError(err); }
-});
-$('#lForgot').addEventListener('click', async () => {
-  const m = $('#lMail').value.trim(); if (!m) { $('#lMsg').textContent = 'Önce e-posta adresini yaz.'; return; }
-  try { await F.A.sendPasswordResetEmail(F.auth, m); $('#lMsg').textContent = 'Şifre sıfırlama bağlantısı gönderildi.'; } catch (e) { $('#lMsg').textContent = authError(e); }
 });
 $$('.js-out').forEach(b => b.addEventListener('click', () => F.A.signOut(F.auth)));
 
@@ -116,7 +108,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612062207').then(m => m.initContent(F, toast, authError)).catch(e => { toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612062207').then(m => m.initEk(F, toast, authError)).catch(e => { toast('Ek sekmeler yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612062212').then(m => m.initContent(F, toast, authError)).catch(e => { toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612062212').then(m => m.initEk(F, toast, authError)).catch(e => { toast('Ek sekmeler yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -173,7 +165,7 @@ async function initMap() {
   if (map || !window.L) return;
   map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
   try {
-    const { loadGeo } = await import('./harita.js?v=202612062207');
+    const { loadGeo } = await import('./harita.js?v=202612062212');
     const { tr, dunya } = await loadGeo();
     L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
     L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);

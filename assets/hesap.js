@@ -1,9 +1,9 @@
 /* TBS — Hesabım: profil oluşturma/düzenleme
    profiller/{uid}            → herkese açık profil (e-posta SAKLANMAZ)
    kullaniciAdlari/{ad}       → { uid } — kullanıcı adının tekliğini kurallar garanti eder */
-import { authError } from './fb.js?v=202612062207';
-import { startAuth, msg } from './auth-ui.js?v=202612062207';
-import { qrDataUrl } from './qr.js?v=202612062207';
+import { authError } from './fb.js?v=202612062212';
+import { startAuth, msg } from './auth-ui.js?v=202612062212';
+import { qrDataUrl } from './qr.js?v=202612062212';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -139,7 +139,7 @@ startAuth(async (u, Fb) => {
   F = Fb; user = u;
   $('#pfWrap').hidden = !u;
   if (!u) return;
-  import('./mfa.js?v=202612062207').then(m => m.mountMfa(F, u, $('#mfaCard'))).catch(() => {});
+  import('./mfa.js?v=202612062212').then(m => m.mountMfa(F, u, $('#mfaCard'))).catch(() => {});
   try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); fill(d.exists() ? d.data() : null); }
   catch (e) { fill(null); }
   if (!prof && u.displayName) { const p = u.displayName.trim().split(/\s+/); $('#pfSoyad').value = p.length > 1 ? p.pop() : ''; $('#pfAd').value = p.join(' '); preview(); }

@@ -20,11 +20,13 @@ service cloud.firestore {
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
     // Ana yetkililer (e-postalar küçük harfle). Yeni yönetici eklemek için:
     // ya bu listeye ekle ya da Firestore'da yoneticiler/{e-posta} belgesi oluştur.
+    // Yöneticiler yalnızca Google ile giriş yapmış olmalı (Google hesabının kendi 2 adımlı doğrulaması korur)
+    function viaGoogle() { return request.auth.token.firebase.sign_in_provider == 'google.com'; }
     function superAdmin() {
-      return verified() && request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'];
+      return verified() && viaGoogle() && request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'];
     }
     function isAdmin() {
-      return verified() && (
+      return verified() && viaGoogle() && (
         request.auth.token.email in ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'] ||
         exists(/databases/$(database)/documents/yoneticiler/$(request.auth.token.email))
       );

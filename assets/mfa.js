@@ -1,8 +1,8 @@
 /* TBS — İki adımlı doğrulama (TOTP: Google Authenticator, Microsoft Authenticator, 2FAS vb.)
    Giriş: solveMfa(F, hata) → kod sorar, girişi tamamlar
    Hesap: mountMfa(F, user, kutu) → aç / kapat arayüzü */
-import { authError } from './fb.js?v=202612062207';
-import { qrDataUrl } from './qr.js?v=202612062207';
+import { authError } from './fb.js?v=202612062212';
+import { qrDataUrl } from './qr.js?v=202612062212';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

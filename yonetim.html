@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202612062207">
+<link rel="stylesheet" href="assets/style.css?v=202612062212">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -247,15 +247,10 @@ body.drawer-open{overflow:hidden}
  <div class="adm-box" id="admLoading" role="status"><div class="ld-bar" style="margin:0 auto;background:var(--g2)"><i></i></div><p style="text-align:center;margin:16px 0 0">Yükleniyor…</p></div>
  <div class="adm-box" id="admNoConfig" hidden><span class="eyebrow">Kurulum</span><h1>Firebase ayarı eksik<span class="dot">.</span></h1><p><code>assets/firebase-config.js</code> dosyasına projenin <code>firebaseConfig</code> bilgisini ekle.</p></div>
  <div class="adm-box" id="admLogin" hidden>
-  <span class="eyebrow">Yönetim</span><h1>Yönetici girişi<span class="dot">.</span></h1><p>Başvuruları görmek için yetkili hesabınla giriş yap.</p>
+  <span class="eyebrow">Yönetim</span><h1>Yönetici girişi<span class="dot">.</span></h1><p>Yetkili Google hesabınla giriş yap.</p>
   <button type="button" class="g-btn" id="lGoogle" style="width:100%;height:52px;border:2px solid var(--line);background:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px">Google ile giriş yap</button>
-  <form id="lForm" style="margin-top:22px" novalidate>
-   <div class="field"><label for="lMail">E-posta</label><input id="lMail" type="email" autocomplete="username"></div>
-   <div class="field"><label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password"></div>
-   <button type="submit" class="btn-slant navy">Giriş Yap</button> <button type="button" id="lForgot" style="margin-left:18px;text-decoration:underline;font-weight:700;font-size:.85rem;color:var(--muted)">Şifremi unuttum</button>
-  </form>
   <p class="msg" id="lMsg" role="alert"></p>
-  <p style="margin-top:18px;font-size:.84rem;color:var(--muted)">E-posta ile hesabın yok mu? <a href="basvuru?basvuru" style="color:var(--text);font-weight:700;text-decoration:underline">Buradan kayıt ol</a>, e-postanı doğrula; yönetici hesabıysan panele otomatik yönlendirilirsin.</p>
+  <p style="margin-top:18px;font-size:.84rem;color:var(--muted)">Güvenlik için yönetim paneline yalnızca <b style="color:var(--text)">Google hesabıyla</b> girilebilir. Google hesabında iki adımlı doğrulamanın (myaccount.google.com → Güvenlik) açık olduğundan emin ol.</p>
  </div>
  <div class="adm-box" id="admDenied" hidden><span class="eyebrow">Yetki yok</span><h1>Bu hesap yönetici değil<span class="dot">.</span></h1><p id="deniedWhy"><b class="admEmail"></b> hesabının paneli görme yetkisi yok. Yetki için ana yetkililere başvur.</p><button type="button" class="btn-slant navy js-out">Farklı hesapla giriş</button> <a href="basvuru" style="margin-left:22px;font-weight:800;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline">Başvuru sayfası →</a></div>
  <section id="admApp" hidden style="padding:30px 0 80px">
@@ -472,8 +467,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202612062207"></script>
-<script src="assets/firebase-config.js?v=202612062207"></script>
+<script src="assets/iller.js?v=202612062212"></script>
+<script src="assets/firebase-config.js?v=202612062212"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202612062207"></script>
+<script type="module" src="assets/yonetim.js?v=202612062212"></script>
 </body></html>
