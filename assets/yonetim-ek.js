@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062136';
-import { ADMINS } from './fb.js?v=202612062136';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062158';
+import { qrDataUrl } from './qr.js?v=202612062158';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,6 +23,7 @@ export function initEk(F, toast, authError) {
   initGorus(F, S, toast, authError);
   initYon(F, S, toast, authError, me);
   initSecim(F, toast, authError);
+  initPrf(F, toast, authError);
 }
 
 /* =============== BLOG =============== */
@@ -99,22 +100,6 @@ function genKod() {
   return `TBS-${s.slice(0, 4)}-${s.slice(4)}`;
 }
 const verifyUrl = kod => new URL('dogrula?kod=' + kod, location.href).href;
-let qrLib = null;
-function loadQr() {
-  if (qrLib) return qrLib;
-  qrLib = new Promise((res, rej) => {
-    if (window.qrcode) return res(window.qrcode);
-    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
-    s.onload = () => res(window.qrcode); s.onerror = () => { qrLib = null; rej(new Error('QR kütüphanesi yüklenemedi')); };
-    document.head.appendChild(s);
-  });
-  return qrLib;
-}
-async function qrDataUrl(text, cell = 8) {
-  const qrcode = await loadQr(); const q = qrcode(0, 'M'); q.addData(text); q.make();
-  return q.createDataURL(cell, cell * 2);
-}
-
 function initCert(F, S, toast, authError, me) {
   const form = $('#certForm');
   let certs = [], edit = null, kod = '', file = '', search = '';
@@ -265,29 +250,27 @@ function initGorus(F, S, toast, authError) {
 
 /* =============== YÖNETİCİLER =============== */
 function initYon(F, S, toast, authError, me) {
-  const isSuper = ADMINS.includes(me());
   let extra = [];
-  if (!isSuper) { $('#yonForm').hidden = true; }
   function render() {
-    const main = ADMINS.map(e => `<div class="adm-list-item"><div><b>${esc(e)}</b><small>Ana yetkili</small></div><span class="tag main">Ana</span></div>`);
-    const ex = extra.map(y => `<div class="adm-list-item" data-id="${esc(y.id)}"><div><b>${esc(y.id)}</b><small>${esc(y.ad || '')}${y.ekleyen ? (y.ad ? ' · ' : '') + 'ekleyen: ' + esc(y.ekleyen) : ''}</small></div><span class="tag">Yönetici</span>${isSuper ? '<button type="button" class="del">Kaldır</button>' : ''}</div>`);
-    $('#yonList').innerHTML = main.concat(ex).join('') + (extra.length ? '' : '<p class="adm-list-item"><small>Henüz ek yönetici yok.</small></p>');
+    const main = '<div class="adm-list-item"><div><b>Ana yetkililer</b><small>Firestore kurallarında tanımlı 3 hesap — güvenlik için e-postaları sitede gösterilmez</small></div><span class="tag main">Ana</span></div>';
+    const ex = extra.map(y => `<div class="adm-list-item" data-id="${esc(y.id)}"><div><b>${esc(y.id)}</b><small>${esc(y.ad || '')}${y.ekleyen ? (y.ad ? ' · ' : '') + 'ekleyen: ' + esc(y.ekleyen) : ''}</small></div><span class="tag">Yönetici</span><button type="button" class="del">Kaldır</button></div>`);
+    $('#yonList').innerHTML = main + ex.join('') + (extra.length ? '' : '<p class="adm-list-item"><small>Henüz ek yönetici yok.</small></p>');
     $('#yonList').querySelectorAll('[data-id] .del').forEach(b => armDelete(b, async () => {
       const id = b.closest('[data-id]').dataset.id;
-      try { await S.deleteDoc(S.doc(F.db, 'yoneticiler', id)); toast(id + ' yöneticilikten çıkarıldı'); } catch (err) { toast(authError(err)); }
+      try { await S.deleteDoc(S.doc(F.db, 'yoneticiler', id)); toast(id + ' yöneticilikten çıkarıldı'); } catch (err) { toast(err.code === 'permission-denied' ? 'Yönetici çıkarma yetkisi yalnızca ana yetkililerde.' : authError(err)); }
     }));
   }
-  $('#yNote').textContent = isSuper ? '' : 'Yönetici ekleme yetkisi yalnızca ana yetkililerde.';
+  $('#yNote').textContent = 'Yönetici ekleme/çıkarma yalnızca ana yetkililere açıktır.';
   $('#yonForm').addEventListener('submit', async e => {
     e.preventDefault();
     const eposta = $('#yEposta').value.trim().toLowerCase(), ad = $('#yAd').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(eposta)) return toast('Geçerli bir e-posta yaz.');
-    if (ADMINS.includes(eposta) || extra.some(y => y.id === eposta)) return toast('Bu kişi zaten yönetici.');
+    if (extra.some(y => y.id === eposta)) return toast('Bu kişi zaten yönetici.');
     const btn = $('#ySave'); btn.disabled = true;
     try {
       await S.setDoc(S.doc(F.db, 'yoneticiler', eposta), { eposta, ad: ad.slice(0, 80), ekleyen: me(), eklendi: S.serverTimestamp() });
       toast(eposta + ' yönetici olarak eklendi'); $('#yonForm').reset();
-    } catch (err) { toast(authError(err)); }
+    } catch (err) { toast(err.code === 'permission-denied' ? 'Yönetici ekleme yetkisi yalnızca ana yetkililerde.' : authError(err)); }
     btn.disabled = false;
   });
   render();
@@ -444,4 +427,27 @@ export function initSecim(F, toast, authError) {
     if (edit) { const s = list.find(x => x.id === edit); if (s) { cur = s; $('#sDel').hidden = s.durum === 'acik'; ctrl(); if (!$('#sAdaylar').contains(document.activeElement)) { adaylar = s.adaylar.map(a => ({ ...a })); drawAdaylar(); } } }
   }, err => { $('#secList').innerHTML = `<tr><td colspan="3" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
   fresh();
+}
+
+/* =============== PROFİLLER =============== */
+export function initPrf(F, toast, authError) {
+  const S = F.F; let list = [], q = '';
+  function render() {
+    const t = trLower(q);
+    const rows = t ? list.filter(p => trLower(`${p.ad} ${p.soyad} ${p.kullaniciAdi} ${p.kod}`).includes(t)) : list;
+    $('#prfCount').textContent = `${rows.length} profil`;
+    $('#prfList').innerHTML = rows.length ? rows.map(p => `<tr data-id="${esc(p.id)}">
+      <td>${p.foto ? `<img class="mini" src="${p.foto}" alt="" style="border-radius:50%">` : '<span class="mini"></span>'}</td>
+      <td><b>${esc(p.ad)} ${esc(p.soyad)}</b></td><td><a href="profil?k=${encodeURIComponent(p.kod)}" target="_blank" style="text-decoration:underline">@${esc(p.kullaniciAdi)}</a></td>
+      <td class="code">${esc(p.kod)}</td><td>${p.herkeseAcik === false ? 'Gizli' : 'Herkese açık'}</td><td><button type="button" class="del">Sil</button></td></tr>`).join('')
+      : '<tr><td colspan="6" class="empty">Profil yok.</td></tr>';
+    $('#prfList').querySelectorAll('.del').forEach(b => armDelete(b, async () => {
+      const id = b.closest('tr').dataset.id, p = list.find(x => x.id === id);
+      try { const bt = S.writeBatch(F.db); bt.delete(S.doc(F.db, 'profiller', id)); if (p.kullaniciAdi) bt.delete(S.doc(F.db, 'kullaniciAdlari', p.kullaniciAdi)); await bt.commit(); toast('Profil silindi'); }
+      catch (err) { toast(authError(err)); }
+    }));
+  }
+  $('#prfQ').addEventListener('input', e => { q = e.target.value; render(); });
+  S.onSnapshot(S.collection(F.db, 'profiller'), snap => { list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => `${a.ad} ${a.soyad}`.localeCompare(`${b.ad} ${b.soyad}`, 'tr')); render(); },
+    err => { $('#prfList').innerHTML = `<tr><td colspan="6" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
 }

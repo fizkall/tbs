@@ -12,5 +12,8 @@ window.TBS_FIREBASE = {
   appId: "1:835012474338:web:b9993eefaa0f63f24c75bb"
 };
 
+/* App Check — reCAPTCHA v3 site anahtarı (Firebase Console → App Check'te oluşturulunca buraya yazılır) */
+window.TBS_APPCHECK_KEY = null;
+
 /* Başvurular Firestore'a yazılırken aynı anda Google Form'a da gönderilsin mi? (geçiş dönemi yedeği) */
 window.TBS_GFORM_MIRROR = true;

@@ -5,14 +5,18 @@ let cache = null;
 
 export const ready = () => !!window.TBS_FIREBASE;
 
-/* Ana yetkililer — firestore.rules içindeki listeyle aynı olmalı */
-export const ADMINS = ['bo360636@gmail.com', 'fizkall34en@gmail.com', 'emirkalkan2089@gmail.com'];
+/* Yönetici kontrolü: e-posta listesi istemci kodunda TUTULMAZ (F12'de görünmesin).
+   Yalnızca yöneticilerin okuyabildiği koleksiyona küçük bir okuma denemesi yapılır; asıl yetkiyi firestore.rules verir. */
+const adminCache = new Map();
 export async function checkAdmin(F, u) {
   if (!u || !u.email) return false;
   const pw = u.providerData.some(p => p.providerId === 'password');
   if (pw && !u.emailVerified) return false;
-  if (ADMINS.includes(u.email.toLowerCase())) return true;
-  try { return (await F.F.getDoc(F.F.doc(F.db, 'yoneticiler', u.email.toLowerCase()))).exists(); } catch (e) { return false; }
+  if (adminCache.has(u.uid)) return adminCache.get(u.uid);
+  let ok = false;
+  try { await F.F.getDocs(F.F.query(F.F.collection(F.db, 'yoneticiler'), F.F.limit(1))); ok = true; } catch (e) { ok = false; }
+  adminCache.set(u.uid, ok);
+  return ok;
 }
 
 export async function fb() {
@@ -24,6 +28,14 @@ export async function fb() {
     import(`${BASE}/firebase-firestore.js`)
   ]);
   const app = appM.initializeApp(window.TBS_FIREBASE);
+  /* App Check (isteğe bağlı): firebase-config.js içinde TBS_APPCHECK_KEY (reCAPTCHA v3 site anahtarı) tanımlıysa,
+     Firestore'a yalnızca bu siteden gelen istekler kabul edilir (Console → App Check → Enforce). */
+  if (window.TBS_APPCHECK_KEY) {
+    try {
+      const ac = await import(`${BASE}/firebase-app-check.js`);
+      ac.initializeAppCheck(app, { provider: new ac.ReCaptchaV3Provider(window.TBS_APPCHECK_KEY), isTokenAutoRefreshEnabled: true });
+    } catch (e) { /* App Check yüklenemezse site çalışmaya devam eder */ }
+  }
   const auth = authM.getAuth(app);
   try { auth.languageCode = 'tr'; } catch (e) {}
   const db = fsM.getFirestore(app);

@@ -3,71 +3,24 @@
    secimler/{id}/katilim/{uid}  → bu hesap oy kullandı mı (içinde aday YOK)
    secimler/{id}/sayim/toplam   → { toplam, oylar: { a0: n, a1: n, … } }
    Oy = tek batch: katilim oluştur + sayımda bir adayı 1 artır (kurallar ikisini birlikte zorunlu kılar) */
-import { fb, ready, authError, googleLogin } from './fb.js?v=202612062136';
+import { authError } from './fb.js?v=202612062158';
+import { startAuth, isVerified } from './auth-ui.js?v=202612062158';
 
 const $ = (s, r = document) => r.querySelector(s);
-const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) ? s : '';
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toLocaleUpperCase('tr')).join('');
 const fmtDT = ts => ts && ts.toDate ? ts.toDate().toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 const msg = (el, text, ok) => { el.textContent = text || ''; el.className = 'auth-msg' + (text ? (ok ? ' ok' : ' bad') : ''); };
 
-const ui = { gate: $('#gate'), verify: $('#verify'), userBar: $('#userBar'), loading: $('#authLoading') };
-const showAuth = which => {
-  ['gate', 'verify', 'loading'].forEach(k => { if (ui[k]) ui[k].hidden = k !== which; });
-  ui.userBar.hidden = !(user && which !== 'gate');
-};
-
-let F = null, user = null, elections = [], state = {}; // state[id] = { secim, voted, eligible, sel, sayim }
+let F = null, user = null, profil = undefined, elections = [], state = {}; // profil: undefined=bilinmiyor, null=yok
 const unsubs = {};
+const verified = () => isVerified(user);
 
-/* ---------------- giriş ---------------- */
-$$('.auth-tabs button').forEach(b => b.addEventListener('click', () => {
-  $$('.auth-tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-  const reg = b.dataset.tab === 'kayit';
-  $('#gEmailForm').dataset.mode = reg ? 'kayit' : 'giris';
-  $('#gPass2Wrap').hidden = !reg; $('#gForgot').hidden = reg;
-  $('#gSubmit .lbl').textContent = reg ? 'Hesap Oluştur' : 'Giriş Yap';
-  msg($('#gMsg'), '');
-}));
-$('#gGoogle').addEventListener('click', async () => { msg($('#gMsg'), ''); try { await googleLogin(F); } catch (e) { msg($('#gMsg'), authError(e)); } });
-$('#gEmailForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const mail = $('#gMail').value.trim(), pw = $('#gPass').value, reg = e.currentTarget.dataset.mode === 'kayit';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return msg($('#gMsg'), 'Geçerli bir e-posta adresi gir.');
-  if (pw.length < 6) return msg($('#gMsg'), 'Şifre en az 6 karakter olmalı.');
-  if (reg && pw !== $('#gPass2').value) return msg($('#gMsg'), 'Şifreler eşleşmiyor.');
-  const btn = $('#gSubmit'); btn.disabled = true; btn.classList.add('loading');
-  try {
-    if (reg) { const c = await F.A.createUserWithEmailAndPassword(F.auth, mail, pw); await F.A.sendEmailVerification(c.user, { url: location.href }); }
-    else await F.A.signInWithEmailAndPassword(F.auth, mail, pw);
-  } catch (err) { msg($('#gMsg'), authError(err)); }
-  btn.disabled = false; btn.classList.remove('loading');
-});
-$('#gForgot').addEventListener('click', async () => {
-  const mail = $('#gMail').value.trim();
-  if (!mail) return msg($('#gMsg'), 'Önce e-posta adresini yaz, sonra “Şifremi unuttum”a bas.');
-  try { await F.A.sendPasswordResetEmail(F.auth, mail); msg($('#gMsg'), 'Şifre sıfırlama bağlantısı e-postana gönderildi.', true); } catch (e) { msg($('#gMsg'), authError(e)); }
-});
-$('#vResend').addEventListener('click', async () => {
-  try { await F.A.sendEmailVerification(user, { url: location.href }); msg($('#vMsg'), 'Doğrulama e-postası tekrar gönderildi.', true); } catch (e) { msg($('#vMsg'), authError(e)); }
-});
-$('#vCheck').addEventListener('click', async () => {
-  try { await user.reload(); } catch (e) {}
-  if (F.auth.currentUser && F.auth.currentUser.emailVerified) { await F.auth.currentUser.getIdToken(true); onUser(F.auth.currentUser); }
-  else msg($('#vMsg'), 'E-postan henüz doğrulanmamış görünüyor. Bağlantıya tıkladıktan sonra tekrar dene.');
-});
-$$('.js-logout').forEach(b => b.addEventListener('click', () => F && F.A.signOut(F.auth)));
-
-const verified = () => user && (user.emailVerified || !user.providerData.some(p => p.providerId === 'password'));
-
-async function onUser(u) {
-  user = u;
-  if (!u) { showAuth('gate'); Object.values(state).forEach(s => { s.voted = false; s.eligible = null; }); render(); return; }
-  $('#userEmail').textContent = u.email || '';
-  if (!verified()) { $('#vEmail').textContent = u.email; showAuth('verify'); render(); return; }
-  ui.gate.hidden = ui.verify.hidden = ui.loading.hidden = true; ui.userBar.hidden = false;
+async function onUser(u, Fb) {
+  F = Fb; user = u; profil = undefined;
+  if (!u) { Object.values(state).forEach(s => { s.voted = false; s.eligible = null; }); render(); return; }
+  try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); profil = d.exists() ? d.data() : null; } catch (e) { profil = null; }
   await Promise.all(elections.map(e => checkVoter(e.id)));
   render();
 }
@@ -106,11 +59,12 @@ function render() {
   box.innerHTML = elections.map(e => {
     const s = e, st = state[e.id], open = isOpen(s);
     const logged = user && verified();
-    const canVote = open && logged && st.eligible && !st.voted;
+    const canVote = open && logged && profil && st.eligible && !st.voted;
     let foot = '';
     if (!open) foot = `<div class="el-msg">Oylama ${s.durum === 'kapali' ? 'sona erdi' : 'süresi doldu'}.${s.sonucAcik ? '' : ' Sonuçlar açıklandığında burada görünecek.'}</div>`;
     else if (!user) foot = `<div class="el-msg">Oy kullanmak için yukarıdan giriş yap.</div>`;
     else if (!logged) foot = `<div class="el-msg">Oy kullanmak için önce e-postanı doğrula.</div>`;
+    else if (profil === null) foot = `<div class="el-msg no">Oy kullanmak için önce TBS profilini oluşturman gerekiyor. <a href="hesap?geri=secim">Profilini oluştur →</a></div>`;
     else if (st.voted) foot = `<div class="el-msg ok">✓ Bu seçimde oyunu kullandın. Teşekkürler!</div>`;
     else if (st.eligible === false) foot = `<div class="el-msg no">Bu hesabın (${esc(user.email)}) bu seçimde oy hakkı görünmüyor. ${s.secmen === 'uye' ? 'Oy kullanabilmek için üyelik başvurunun kabul edilmiş olması gerekiyor.' : 'TBS\'ye kayıtlı e-posta adresinle giriş yaptığından emin ol.'} Bir hata olduğunu düşünüyorsan <a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a> adresine yaz.</div>`;
     else if (canVote) {
@@ -157,7 +111,6 @@ $('#vmOk').addEventListener('click', async () => {
     $('#voteModal').hidden = true; pending = null; render();
     $('#el-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
-    console.error(err);
     await checkVoter(id);
     if (state[id].voted) { $('#voteModal').hidden = true; pending = null; render(); }
     else msg($('#vmMsg'), err.code === 'permission-denied' ? 'Oy kaydedilemedi: oylama kapanmış ya da bu hesabın oy hakkı yok olabilir.' : authError(err));
@@ -168,12 +121,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#voteM
 
 /* ---------------- başlat ---------------- */
 async function boot() {
-  if (!ready()) { $('#elList').innerHTML = '<div class="el-empty">Seçim sistemi şu an kullanılamıyor.</div>'; return; }
-  showAuth('loading');
-  try { F = await Promise.race([fb(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 15000))]); }
-  catch (e) { $('#elList').innerHTML = '<div class="el-empty">Seçim sistemi yüklenemedi. İnternet bağlantını ya da reklam engelleyicini kontrol edip sayfayı yenile.</div>'; showAuth('gate'); return; }
-  const S = F.F;
-  F.A.getRedirectResult(F.auth).catch(e => msg($('#gMsg'), authError(e)));
+  const Fb = await startAuth(onUser);
+  if (!Fb) { $('#elList').innerHTML = '<div class="el-empty">Seçim sistemi şu an yüklenemedi. Sayfayı yenile.</div>'; return; }
+  F = Fb; const S = F.F;
   S.onSnapshot(S.query(S.collection(F.db, 'secimler'), S.where('durum', 'in', ['acik', 'kapali'])), async snap => {
     elections = snap.docs.map(d => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (isOpen(b) - isOpen(a)) || ((b.olusturuldu?.toMillis?.() || 0) - (a.olusturuldu?.toMillis?.() || 0)));
@@ -185,9 +135,6 @@ async function boot() {
       if (!prev && user && verified()) await checkVoter(e.id);
     }
     render();
-  }, err => { console.error(err); $('#elList').innerHTML = `<div class="el-empty">Seçimler yüklenemedi: ${esc(authError(err))}</div>`; });
-  let first = true;
-  setTimeout(() => { if (first) showAuth('gate'); }, 6000);
-  F.A.onAuthStateChanged(F.auth, u => { first = false; onUser(u); });
+  }, err => { $('#elList').innerHTML = `<div class="el-empty">Seçimler yüklenemedi: ${esc(authError(err))}</div>`; });
 }
 boot();

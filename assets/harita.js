@@ -12,8 +12,8 @@ export const bolgeListesi = () => Object.keys(BOLGELER);
 export async function loadGeo() {
   if (geoCache) return geoCache;
   const [tr, dunya] = await Promise.all([
-    fetch(new URL('assets/geo/tr-iller.json?v=202612062136', document.baseURI)).then(r => r.json()),
-    fetch(new URL('assets/geo/dunya.json?v=202612062136', document.baseURI)).then(r => r.json())
+    fetch(new URL('assets/geo/tr-iller.json?v=202612062158', document.baseURI)).then(r => r.json()),
+    fetch(new URL('assets/geo/dunya.json?v=202612062158', document.baseURI)).then(r => r.json())
   ]);
   geoCache = { tr, dunya };
   return geoCache;

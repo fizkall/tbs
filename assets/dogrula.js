@@ -1,5 +1,5 @@
 /* TBS — Sertifika doğrulama (herkese açık): sertifikalar/{KOD} belgesini okur */
-import { fb, ready } from './fb.js?v=202612062136';
+import { fb, ready } from './fb.js?v=202612062158';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +56,6 @@ async function check(raw) {
     else show('no', `<div class="vr-head"><div class="vr-badge">${ICON_NO}</div><div><span class="eyebrow">Bulunamadı</span><h2>Bu kodla kayıtlı sertifika yok<span class="dot">.</span></h2><p><b class="code">${esc(kod)}</b> kodu TBS kayıtlarında bulunamadı. Kodu belgedeki gibi yazdığından emin ol. Belgenin sahteliğinden şüpheleniyorsan <a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a> adresine bildir.</p></div></div>`);
     const u = new URL(location.href); u.searchParams.set('kod', kod); history.replaceState(null, '', u);
   } catch (e) {
-    console.error(e);
     show('no', `<div class="vr-head"><div class="vr-badge">${ICON_NO}</div><div><h2>Doğrulama yapılamadı<span class="dot">.</span></h2><p>Bağlantı hatası oluştu. İnternet bağlantını kontrol edip tekrar dene.</p></div></div>`);
   }
   btn.classList.remove('loading'); btn.disabled = false;

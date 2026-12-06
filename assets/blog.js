@@ -1,5 +1,5 @@
 /* TBS — Blog ve Makaleler (herkese açık): liste + okuma görünümü (/blog#yazi-id) */
-import { fb, ready } from './fb.js?v=202612062136';
+import { fb, ready } from './fb.js?v=202612062158';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,7 +83,7 @@ async function init() {
     try {
       const snap = await F.F.getDocs(F.F.query(F.F.collection(F.db, 'makaleler'), F.F.where('yayinda', '==', true)));
       posts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.tarih?.toMillis?.() || 0) - (a.tarih?.toMillis?.() || 0));
-    } catch (e) { console.error(e); }
+    } catch (e) { /* sessiz */ }
   }
   renderList(); route();
   $('#blogCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; renderList(); });

@@ -1,5 +1,5 @@
 /* TBS — Görüş ve öneri formu (giriş gerektirmez): gorusler koleksiyonuna yazar */
-import { fb, ready } from './fb.js?v=202612062136';
+import { fb, ready } from './fb.js?v=202612062158';
 
 const $ = s => document.querySelector(s);
 const status = (t, err = true) => { const s = $('#gStatus'); s.textContent = t; s.className = 'form-status' + (t ? ' show' + (err ? ' error' : '') : ''); };
@@ -30,7 +30,6 @@ $('#gForm').addEventListener('submit', async e => {
     try { localStorage.setItem(KEY, String(Date.now())); } catch (err) {}
     done();
   } catch (err) {
-    console.error(err);
     status('Gönderilemedi. İnternet bağlantını kontrol edip tekrar dene ya da turkbisder@gmail.com adresine yaz.');
   }
   btn.classList.remove('loading'); btn.disabled = false;

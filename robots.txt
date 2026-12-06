@@ -3,5 +3,6 @@ Allow: /
 Disallow: /tesekkurler
 Disallow: /404
 Disallow: /yonetim
+Disallow: /hesap
 
 Sitemap: https://xn--trkbis-3ya.online/sitemap.xml

@@ -10,6 +10,7 @@ rules_version = '2';
 //   sertifikalar/{KOD}   → doğrulanabilir sertifikalar (kodu bilen okur, liste yalnızca yöneticiye)
 //   gorusler             → /gorus formundan gelen görüşler (herkes gönderir, yalnızca yönetici okur)
 //   ayarlar/site         → bakım modu
+//   profiller/{uid}      → üye profilleri (kullaniciAdlari/{ad} tekliği sağlar)
 //   secimler/{id}        → seçimler (gizli oy: katilim + sayim alt koleksiyonları)
 
 service cloud.firestore {
@@ -168,6 +169,39 @@ service cloud.firestore {
     }
 
     // ---- Seçimler — gizli oy: katilim/{uid} kimin oy verdiğini, sayim/toplam yalnızca toplamları tutar ----
+    // ---- Üye profilleri — e-posta saklanmaz; kullanıcı adı tekliği kullaniciAdlari ile ----
+    function validProfil(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['kullaniciAdi','ad','soyad','bio','foto','baglantilar','kod','herkeseAcik','olusturuldu','guncellendi'])
+        && d.kullaniciAdi is string && d.kullaniciAdi.matches('^[a-z0-9._]{3,20}$')
+        && str(d.ad, 1, 40) && str(d.soyad, 1, 40) && str(d.bio, 0, 300)
+        && d.foto is string && d.foto.size() < 200000
+        && d.baglantilar is list && d.baglantilar.size() <= 5
+        && d.kod is string && d.kod.matches('^[A-Z2-9]{8}$')
+        && d.herkeseAcik is bool
+        && existsAfter(/databases/$(database)/documents/kullaniciAdlari/$(d.kullaniciAdi))
+        && getAfter(/databases/$(database)/documents/kullaniciAdlari/$(d.kullaniciAdi)).data.uid == uid;
+    }
+    match /profiller/{uid} {
+      allow get: if resource.data.herkeseAcik == true || (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow list: if isAdmin() || (request.query.limit <= 1 && resource.data.herkeseAcik == true);
+      allow create: if verified() && request.auth.uid == uid && validProfil(uid);
+      allow update: if verified() && request.auth.uid == uid && validProfil(uid)
+        && request.resource.data.kod == resource.data.kod
+        && request.resource.data.olusturuldu == resource.data.olusturuldu;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+    }
+    match /kullaniciAdlari/{ad} {
+      allow get: if true;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/profiller/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/profiller/$(request.auth.uid)).data.kullaniciAdi == ad;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid
+        && (!existsAfter(/databases/$(database)/documents/profiller/$(request.auth.uid))
+            || getAfter(/databases/$(database)/documents/profiller/$(request.auth.uid)).data.kullaniciAdi != ad));
+    }
+
     function secimDoc(id) { return get(/databases/$(database)/documents/secimler/$(id)).data; }
     function oylamaAcik(id) {
       let s = secimDoc(id);
@@ -175,7 +209,9 @@ service cloud.firestore {
     }
     function oyHakki(id) {
       let s = secimDoc(id);
-      return verified() && (
+      return verified()
+        && exists(/databases/$(database)/documents/profiller/$(request.auth.uid))
+        && (
         s.secmen == 'herkes'
         || (s.secmen == 'uye'
             && exists(/databases/$(database)/documents/basvurular/$(request.auth.uid))
