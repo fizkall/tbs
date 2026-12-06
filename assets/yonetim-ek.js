@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062226';
-import { qrDataUrl } from './qr.js?v=202612062226';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062241';
+import { qrDataUrl } from './qr.js?v=202612062241';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -254,7 +254,7 @@ function initGorus(F, S, toast, authError) {
 function initYon(F, S, toast, authError, me) {
   let extra = [];
   function render() {
-    const main = '<div class="adm-list-item"><div><b>Ana yetkililer</b><small>Firestore kurallarında tanımlı 3 hesap — güvenlik için e-postaları sitede gösterilmez</small></div><span class="tag main">Ana</span></div>';
+    const main = '<div class="adm-list-item"><div><b>Ana yetkililer</b><small>Firestore kurallarında tanımlı hesaplar — güvenlik için sitede gösterilmez</small></div><span class="tag main">Ana</span></div>';
     const ex = extra.map(y => `<div class="adm-list-item" data-id="${esc(y.id)}"><div><b>${esc(y.id)}</b><small>${esc(y.ad || '')}${y.ekleyen ? (y.ad ? ' · ' : '') + 'ekleyen: ' + esc(y.ekleyen) : ''}</small></div><span class="tag">Yönetici</span><button type="button" class="del">Kaldır</button></div>`);
     $('#yonList').innerHTML = main + ex.join('') + (extra.length ? '' : '<p class="adm-list-item"><small>Henüz ek yönetici yok.</small></p>');
     $('#yonList').querySelectorAll('[data-id] .del').forEach(b => armDelete(b, async () => {

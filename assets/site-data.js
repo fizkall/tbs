@@ -1,5 +1,5 @@
 /* TBS — herkese açık dinamik içerik: temsilcilik haritası + Bizden Haberler */
-import { fb, ready } from './fb.js?v=202612062226';
+import { fb, ready } from './fb.js?v=202612062241';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@ function personCard(t) {
 async function initHarita() {
   const el = $('#tbsMap'); if (!el) return;
   const panel = $('#hPanel');
-  const H = await import('./harita.js?v=202612062226');
+  const H = await import('./harita.js?v=202612062241');
   const { createMap, ulkeAd, bolgeOf } = H; repBadge = H.repBadge; flagUrl = H.flagUrl;
   let list = [];
   const ctl = await createMap(el, {
@@ -121,7 +121,7 @@ function openNews(n) {
     ${links.length ? `<div class="nm-links">${links.map(l => `<a class="btn-line" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.ad || new URL(l.url).hostname)} ↗</a>`).join('')}</div>` : ''}
     <button type="button" class="nm-share btn-line" data-id="${esc(n.id)}">Bağlantıyı kopyala</button>
     <section class="cm-wrap" id="nmCm" aria-label="Yorumlar"></section></div></article>`;
-  import('./yorum.js?v=202612062226').then(mod => mod.mountComments(m.querySelector('#nmCm'), 'haber', n.id)).catch(() => {});
+  import('./yorum.js?v=202612062241').then(mod => mod.mountComments(m.querySelector('#nmCm'), 'haber', n.id)).catch(() => {});
   m.querySelector('.nm-share').onclick = async e => {
     const url = new URL('haberler#' + n.id, location.href).href;
     try { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopyalandı ✓'; } catch (err) { e.target.textContent = url; }
