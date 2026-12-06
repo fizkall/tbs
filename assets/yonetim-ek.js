@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062220';
-import { qrDataUrl } from './qr.js?v=202612062220';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062221';
+import { qrDataUrl } from './qr.js?v=202612062221';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -323,7 +323,7 @@ export function initSecim(F, toast, authError) {
     const same = edit === s.id; edit = s.id; cur = s;
     $('#sBaslik').value = s.baslik || ''; $('#sAciklama').value = s.aciklama || ''; $('#sSecmen').value = s.secmen || 'liste'; $('#sBitis').value = toInputDT(s.bitis);
     adaylar = (s.adaylar || []).map(a => ({ ...a })); drawAdaylar();
-    $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = s.durum === 'acik'; $('#sCtrl').hidden = false;
+    $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = false; $('#sCtrl').hidden = false;
     $('#sListeBox').hidden = s.secmen !== 'liste';
     ctrl(); renderList();
     if (!same) {
@@ -350,10 +350,11 @@ export function initSecim(F, toast, authError) {
       .map(r => `<div class="res-row"><b>${esc(r.a.ad)}</b><div class="bar"><i style="width:${tot ? r.n / tot * 100 : 0}%"></i></div><em>${r.n}</em></div>`).join('');
   }
   function renderList() {
-    $('#secList').innerHTML = list.length ? list.map(s => `<tr data-id="${esc(s.id)}" tabindex="0" class="${edit === s.id ? 'on' : ''}"><td><b>${esc(s.baslik)}</b><small>${(s.adaylar || []).length} aday</small></td><td><span class="el-badge ${s.durum}">${SDUR[s.durum]}</span></td><td>${s.sonucAcik ? 'Yayında' : '—'}</td></tr>`).join('')
-      : '<tr><td colspan="3" class="empty">Henüz seçim yok.</td></tr>';
+    $('#secList').innerHTML = list.length ? list.map(s => `<tr data-id="${esc(s.id)}" tabindex="0" class="${edit === s.id ? 'on' : ''}"><td><b>${esc(s.baslik)}</b><small>${(s.adaylar || []).length} aday</small></td><td><span class="el-badge ${s.durum}">${SDUR[s.durum]}</span></td><td>${s.sonucAcik ? 'Yayında' : '—'}</td><td><button type="button" class="del s-del">Sil</button></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">Henüz seçim yok.</td></tr>';
+    $('#secList').querySelectorAll('.s-del').forEach(b => armDelete(b, () => deleteSecim(b.closest('tr').dataset.id)));
   }
-  $('#secList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { fill(list.find(s => s.id === tr.dataset.id)); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  $('#secList').addEventListener('click', e => { if (e.target.closest('.s-del')) return; const tr = e.target.closest('tr[data-id]'); if (tr) { fill(list.find(s => s.id === tr.dataset.id)); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
   $('#sNew').addEventListener('click', fresh);
   $('#sSecmen').addEventListener('change', e => { $('#sListeBox').hidden = !edit || e.target.value !== 'liste'; });
 
@@ -412,22 +413,26 @@ export function initSecim(F, toast, authError) {
     btn.disabled = false;
   });
 
-  armDelete($('#sDel'), async () => {
-    const id = edit; if (!id) return;
+  /* Seçimi tamamen sil: açıksa önce kapatılır, sonra katılım / sayım / seçmen listesi ve seçimin kendisi silinir */
+  async function deleteSecim(id) {
+    const s = list.find(x => x.id === id);
     try {
+      if (s && s.durum === 'acik') await S.updateDoc(S.doc(F.db, 'secimler', id), { durum: 'kapali', guncellendi: S.serverTimestamp() });
       for (const sub of ['katilim', 'secmenler', 'sayim']) {
         const q = await S.getDocs(S.collection(F.db, 'secimler', id, sub));
         for (let i = 0; i < q.docs.length; i += 400) { const b = S.writeBatch(F.db); q.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
       }
-      await S.deleteDoc(S.doc(F.db, 'secimler', id)); toast('Seçim silindi'); fresh();
+      await S.deleteDoc(S.doc(F.db, 'secimler', id)); toast('Seçim silindi');
+      if (edit === id) fresh();
     } catch (err) { toast(authError(err)); }
-  });
+  }
+  armDelete($('#sDel'), () => edit && deleteSecim(edit));
 
   S.onSnapshot(S.collection(F.db, 'secimler'), snap => {
     list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.olusturuldu?.toMillis?.() || Date.now()) - (a.olusturuldu?.toMillis?.() || Date.now()));
     renderList();
-    if (edit) { const s = list.find(x => x.id === edit); if (s) { cur = s; $('#sDel').hidden = s.durum === 'acik'; ctrl(); if (!$('#sAdaylar').contains(document.activeElement)) { adaylar = s.adaylar.map(a => ({ ...a })); drawAdaylar(); } } }
-  }, err => { $('#secList').innerHTML = `<tr><td colspan="3" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
+    if (edit) { const s = list.find(x => x.id === edit); if (s) { cur = s; ctrl(); if (!$('#sAdaylar').contains(document.activeElement)) { adaylar = s.adaylar.map(a => ({ ...a })); drawAdaylar(); } } }
+  }, err => { $('#secList').innerHTML = `<tr><td colspan="4" class="empty">${esc(authError(err))} — Firestore kurallarını güncellediğinden emin ol.</td></tr>`; });
   fresh();
 }
 
