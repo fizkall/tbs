@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062221';
-import { qrDataUrl } from './qr.js?v=202612062221';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062226';
+import { qrDataUrl } from './qr.js?v=202612062226';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';

@@ -1,5 +1,5 @@
 /* TBS — bakım modu: Firestore ayarlar/site.bakim açıksa ziyaretçilere bakım ekranı gösterir (yöneticiler siteyi görmeye devam eder) */
-import { fb, ready, checkAdmin } from './fb.js?v=202612062221';
+import { fb, ready, checkAdmin } from './fb.js?v=202612062226';
 
 const KEY = 'tbs-bakim';
 const root = document.documentElement;

@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem("tbs-bakim")==="1")document.documentElement.classList.add("bakim")}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=202612062221">
+<link rel="stylesheet" href="assets/style.css?v=202612062226">
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -61,23 +61,30 @@
  </div>
 </header>
 <div id="overlay" aria-hidden="true" role="dialog" aria-label="Site menüsü">
- <button class="sq red ov-close" id="menuClose" aria-label="Menüyü kapat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
- <nav aria-label="Mobil menü">
-  <a href="./"><small>00</small>Ana Sayfa</a>
-  <a href="./#hakkimizda"><small>01</small>Hakkımızda</a>
-  <a href="./#ekip"><small>··</small>Yönetim</a>
-  <a href="secim"><small>··</small>Seçim</a>
-  <a href="hesap"><small>··</small>Hesabım / Profil</a>
-  <a href="./#ne-yapiyoruz"><small>02</small>Amaçlarımız</a>
-  <a href="haberler"><small>03</small>Haberler</a>
-  <a href="blog"><small>··</small>Blog</a>
-  <a href="./#faaliyetler"><small>04</small>Faaliyetler</a>
-  <a href="./#harita"><small>05</small>Harita</a>
-  <a href="./#partnerler"><small>06</small>Partnerler</a>
-  <a href="basvuru"><small>07</small>Başvuru</a>
-  <a href="dogrula"><small>··</small>Sertifika doğrula</a>
-  <a href="./#iletisim"><small>08</small>İletişim</a>
- </nav>
+ <div class="ov-top"><a href="./" class="logo ov-logo" aria-label="Ana sayfa"><svg viewBox="0 0 120 100" aria-hidden="true"><defs><mask id="lgm"><rect width="120" height="100" fill="#fff"/><circle cx="58" cy="46" r="42" fill="#000"/></mask></defs><circle cx="49" cy="50" r="46" fill="#e3242b" mask="url(#lgm)"/><g fill="none" stroke="currentColor" stroke-width="3.4"><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(22 76 50)"/><ellipse cx="76" cy="50" rx="35" ry="10" transform="rotate(-24 76 50)"/><ellipse cx="76" cy="50" rx="36" ry="10.5" transform="rotate(78 76 50)"/></g><g fill="currentColor"><circle cx="44" cy="37" r="4.4"/><circle cx="108" cy="37" r="4.4"/><circle cx="82" cy="85" r="4.4"/></g><path fill="#e3242b" d="M76 39.5l2.7 7.8h8.2l-6.6 4.8 2.5 7.9-6.8-4.9-6.8 4.9 2.5-7.9-6.6-4.8h8.2z"/></svg><span>Türk Bilim<br>Sevdalıları</span></a><button class="sq red ov-close" id="menuClose" aria-label="Menüyü kapat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+ <div class="ov-body">
+  <nav class="ov-main" aria-label="Mobil menü">
+   <a href="./"><i>01</i><span>Ana Sayfa</span></a>
+   <a href="./#hakkimizda"><i>02</i><span>Hakkımızda</span></a>
+   <a href="./#ekip"><i>03</i><span>Yönetim</span></a>
+   <a href="./#ne-yapiyoruz"><i>04</i><span>Amaçlarımız</span></a>
+   <a href="./#faaliyetler"><i>05</i><span>Faaliyetler</span></a>
+   <a href="./#harita"><i>06</i><span>Harita</span></a>
+   <a href="./#partnerler"><i>07</i><span>Partnerler</span></a>
+   <a href="./#iletisim"><i>08</i><span>İletişim</span></a>
+  </nav>
+  <div class="ov-side">
+   <span class="ov-label">Oku</span>
+   <div class="ov-chips"><a class="ov-chip" href="haberler">Haberler</a><a class="ov-chip" href="blog">Blog</a></div>
+   <span class="ov-label">Katıl ve kullan</span>
+   <div class="ov-cards">
+    <a class="ov-card red" href="basvuru"><b>Başvuru</b><small>Aramıza katıl</small><em aria-hidden="true">→</em></a>
+    <a class="ov-card" href="secim"><b>Seçim</b><small>Oyunu kullan</small><em aria-hidden="true">→</em></a>
+    <a class="ov-card" href="hesap"><b>Hesabım</b><small>Profil ve karekod</small><em aria-hidden="true">→</em></a>
+    <a class="ov-card" href="dogrula"><b>Sertifika</b><small>Belge doğrula</small><em aria-hidden="true">→</em></a>
+   </div>
+  </div>
+ </div>
  <div class="ov-foot"><button type="button" class="js-install ov-install" hidden>⤓ Uygulamayı yükle</button><a href="mailto:turkbisder@gmail.com">turkbisder@gmail.com</a><a href="https://instagram.com/turkbis1919" target="_blank" rel="noopener">@turkbis1919</a></div>
 </div>
 
@@ -153,8 +160,8 @@
  <p>Siteyi geliştirmek için Google Analytics ile ziyaret istatistikleri tutmak istiyoruz. Onay verirsen analiz çerezleri yüklenir; detaylar <a href="gizlilik#cerezler">Gizlilik Politikası</a>'nda.</p>
  <div class="ck-btns"><button class="ck-no">Reddet</button><button class="ck-yes">Kabul Et</button></div>
 </div>
-<script src="assets/firebase-config.js?v=202612062221"></script>
-<script src="assets/main.js?v=202612062221" defer></script>
-<script type="module" src="assets/bakim.js?v=202612062221"></script>
+<script src="assets/firebase-config.js?v=202612062226"></script>
+<script src="assets/main.js?v=202612062226" defer></script>
+<script type="module" src="assets/bakim.js?v=202612062226"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* Ortak giriş kartı (Google + e-posta/şifre + doğrulama) — secim, hesap sayfaları */
-import { fb, ready, authError, googleLogin, emailLogin, redirectResult } from './fb.js?v=202612062221';
+import { fb, ready, authError, googleLogin, emailLogin, redirectResult } from './fb.js?v=202612062226';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

@@ -1,6 +1,6 @@
 /* TBS — herkese açık üye profili: profil?u=kullaniciadi  ya da  profil?k=UYEKODU */
-import { fb, ready } from './fb.js?v=202612062221';
-import { qrDataUrl } from './qr.js?v=202612062221';
+import { fb, ready } from './fb.js?v=202612062226';
+import { qrDataUrl } from './qr.js?v=202612062226';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
