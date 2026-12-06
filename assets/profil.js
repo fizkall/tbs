@@ -1,10 +1,10 @@
 /* TBS — herkese açık üye profili: profil?u=kullaniciadi  ya da  profil?k=UYEKODU */
-import { fb, ready } from './fb.js?v=202612062212';
-import { qrDataUrl } from './qr.js?v=202612062212';
+import { fb, ready } from './fb.js?v=202612062220';
+import { qrDataUrl } from './qr.js?v=202612062220';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) ? s : '';
+const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const okUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
 const box = $('#pvBox');
 const empty = t => { box.innerHTML = `<div class="el-empty" style="max-width:760px">${t}</div>`; };

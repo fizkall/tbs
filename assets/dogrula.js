@@ -1,10 +1,10 @@
 /* TBS — Sertifika doğrulama (herkese açık): sertifikalar/{KOD} belgesini okur */
-import { fb, ready } from './fb.js?v=202612062212';
+import { fb, ready } from './fb.js?v=202612062220';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const trDate = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; };
-const okFile = s => typeof s === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(s) ? s : '';
+const okFile = s => typeof s === 'string' && /^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 
 /* "tbs 7k2m x9pq", "TBS7K2MX9PQ", "7K2M-X9PQ" → "TBS-7K2M-X9PQ" */
 export function normKod(v) {

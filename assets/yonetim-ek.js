@@ -1,8 +1,9 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062212';
-import { qrDataUrl } from './qr.js?v=202612062212';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062220';
+import { qrDataUrl } from './qr.js?v=202612062220';
 
 const $ = (s, r = document) => r.querySelector(s);
+const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date().toISOString().slice(0, 10);
 const tsToInput = ts => ts && ts.toDate ? new Date(ts.toDate().getTime() - ts.toDate().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : today();
@@ -11,7 +12,7 @@ const fmtDT = ts => ts && ts.toDate ? ts.toDate().toLocaleString('tr-TR', { day:
 const inputToTs = (S, v) => S.Timestamp.fromDate(v ? new Date(v + 'T12:00:00') : new Date());
 const trLower = s => String(s || '').toLocaleLowerCase('tr');
 function downloadCsv(name, rows) {
-  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const csv = '﻿' + rows.map(r => r.map(v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; }).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -31,7 +32,7 @@ export function initEk(F, toast, authError) {
 function initBlog(F, S, toast, authError, me) {
   const form = $('#blogForm');
   let posts = [], edit = null, foto = '';
-  const setFoto = v => { foto = v || ''; $('#bFotoPrev').innerHTML = foto ? `<img src="${foto}" alt="Önizleme">` : '<span>Kapak görseli yok</span>'; $('#bFotoDel').hidden = !foto; };
+  const setFoto = v => { foto = safeImg(v); $('#bFotoPrev').innerHTML = foto ? `<img src="${foto}" alt="Önizleme">` : '<span>Kapak görseli yok</span>'; $('#bFotoDel').hidden = !foto; };
   function fresh() {
     edit = null; form.reset(); $('#bTarih').value = today(); $('#bYayinda').checked = true; setFoto('');
     $('#bDel').hidden = true; $('#bView').hidden = true; $('#blogFormTitle').textContent = 'Yeni yazı'; render();
@@ -48,7 +49,7 @@ function initBlog(F, S, toast, authError, me) {
   function render() {
     $('#bKatList').innerHTML = [...new Set(posts.map(p => p.kategori).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
     $('#blogAdmList').innerHTML = posts.length ? posts.map(p => `<tr data-id="${esc(p.id)}" tabindex="0" class="${edit === p.id ? 'on' : ''}">
-      <td>${p.foto ? `<img class="mini wide" src="${p.foto}" alt="">` : '<span class="mini wide"></span>'}</td>
+      <td>${safeImg(p.foto) ? `<img class="mini wide" src="${safeImg(p.foto)}" alt="">` : '<span class="mini wide"></span>'}</td>
       <td><b>${esc(p.baslik)}</b><small>${esc(p.yazar || '')}${p.kategori ? ' · ' + esc(p.kategori) : ''}</small></td>
       <td>${fmtD(p.tarih)}</td>
       <td><span class="pill" data-d="${p.yayinda ? 'kabul' : 'red'}">${p.yayinda ? 'Yayında' : 'Taslak'}</span></td></tr>`).join('')
@@ -106,7 +107,7 @@ function initCert(F, S, toast, authError, me) {
   let certs = [], edit = null, kod = '', file = '', search = '';
   const setFile = v => {
     file = v || '';
-    $('#cFilePrev').innerHTML = !file ? '<span>Belge yok</span>' : file.startsWith('data:application/pdf') ? '<span style="font-weight:800;color:var(--text)">PDF ✓</span>' : `<img src="${file}" alt="Önizleme">`;
+    $('#cFilePrev').innerHTML = !file ? '<span>Belge yok</span>' : file.startsWith('data:application/pdf') ? '<span style="font-weight:800;color:var(--text)">PDF ✓</span>' : `<img src="${safeImg(file)}" alt="Önizleme">`;
     $('#cFileDel').hidden = !file;
   };
   async function setKod(k) {
@@ -291,7 +292,7 @@ export function initSecim(F, toast, authError) {
   function drawAdaylar() {
     const lk = locked();
     $('#sAdaylar').innerHTML = adaylar.length ? adaylar.map((a, i) => `<div class="aday-row${lk ? ' locked' : ''}" data-i="${i}">
-      <label class="ap" title="Fotoğraf seç">${a.foto ? `<img src="${a.foto}" alt="">` : esc(ini(a.ad))}${lk ? '' : '<input type="file" accept="image/*" aria-label="Aday fotoğrafı">'}</label>
+      <label class="ap" title="Fotoğraf seç">${safeImg(a.foto) ? `<img src="${safeImg(a.foto)}" alt="">` : esc(ini(a.ad))}${lk ? '' : '<input type="file" accept="image/*" aria-label="Aday fotoğrafı">'}</label>
       <div><input type="text" class="a-ad" maxlength="80" placeholder="Aday adı soyadı" value="${esc(a.ad)}" ${lk ? 'readonly' : ''}><textarea class="a-ac" rows="2" maxlength="300" placeholder="Kısa tanıtım (isteğe bağlı)" ${lk ? 'readonly' : ''}>${esc(a.aciklama)}</textarea></div>
       ${lk ? '<span></span>' : '<button type="button" class="x" aria-label="Adayı çıkar">×</button>'}</div>`).join('') : '<p class="hint">Henüz aday yok.</p>';
     $('#sAdayEkle').hidden = lk || adaylar.length >= 10;
@@ -438,7 +439,7 @@ export function initPrf(F, toast, authError) {
     const rows = t ? list.filter(p => trLower(`${p.ad} ${p.soyad} ${p.kullaniciAdi} ${p.kod}`).includes(t)) : list;
     $('#prfCount').textContent = `${rows.length} profil`;
     $('#prfList').innerHTML = rows.length ? rows.map(p => `<tr data-id="${esc(p.id)}">
-      <td>${p.foto ? `<img class="mini" src="${p.foto}" alt="" style="border-radius:50%">` : '<span class="mini"></span>'}</td>
+      <td>${safeImg(p.foto) ? `<img class="mini" src="${safeImg(p.foto)}" alt="" style="border-radius:50%">` : '<span class="mini"></span>'}</td>
       <td><b>${esc(p.ad)} ${esc(p.soyad)}</b></td><td><a href="profil?k=${encodeURIComponent(p.kod)}" target="_blank" style="text-decoration:underline">@${esc(p.kullaniciAdi)}</a></td>
       <td class="code">${esc(p.kod)}</td><td>${p.herkeseAcik === false ? 'Gizli' : 'Herkese açık'}</td><td><button type="button" class="del">Sil</button></td></tr>`).join('')
       : '<tr><td colspan="6" class="empty">Profil yok.</td></tr>';

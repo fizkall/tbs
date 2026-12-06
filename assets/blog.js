@@ -1,10 +1,10 @@
 /* TBS — Blog ve Makaleler (herkese açık): liste + okuma görünümü (/blog#yazi-id) */
-import { fb, ready } from './fb.js?v=202612062212';
+import { fb, ready } from './fb.js?v=202612062220';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = u => { try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
-const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) ? s : '';
+const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const trDate = ts => { const d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; };
 const minutes = t => Math.max(1, Math.round(String(t || '').split(/\s+/).length / 200));
 
@@ -62,7 +62,7 @@ function renderPost(p) {
       <div class="post-foot"><button type="button" class="btn-line" id="postShare">Bağlantıyı kopyala</button><a class="btn-line" href="blog">Tüm yazılar →</a></div>
       <section class="cm-wrap" id="postCm" aria-label="Yorumlar"></section>
     </div>`;
-  import('./yorum.js?v=202612062212').then(mod => mod.mountComments(read.querySelector('#postCm'), 'blog', p.id)).catch(() => {});
+  import('./yorum.js?v=202612062220').then(mod => mod.mountComments(read.querySelector('#postCm'), 'blog', p.id)).catch(() => {});
   $('#postShare').onclick = async e => {
     const url = location.href;
     try { if (navigator.share) await navigator.share({ title: p.baslik, url }); else { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopyalandı ✓'; } } catch (err) {}

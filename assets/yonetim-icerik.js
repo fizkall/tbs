@@ -1,8 +1,9 @@
 /* TBS Yönetim — Temsilcilikler (harita) ve Bizden Haberler editörleri */
-import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi, repBadge, flagUrl } from './harita.js?v=202612062212';
+import { createMap, loadGeo, ulkeAd, ulkeListesi, ilListesi, bolgeOf, bolgeListesi, repBadge, flagUrl } from './harita.js?v=202612062220';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isUrl = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch (e) { return false; } };
 
@@ -76,7 +77,7 @@ export async function initContent(F, toast, authError) {
     ctl.setData(tems);
     $('#temCount').textContent = `${tems.length} temsilci · ${new Set(tems.filter(t => t.ulke === 'TR' && t.tur !== 'bolge').map(t => t.il)).size} il · ${new Set(tems.filter(t => t.tur === 'bolge').map(t => t.bolge)).size} bölge · ${new Set(tems.map(t => t.ulke)).size} ülke`;
     $('#temList').innerHTML = tems.length ? tems.map(t => `<tr data-id="${esc(t.id)}" tabindex="0" class="${editT === t.id ? 'on' : ''}">
-      <td><span class="mini-wrap">${t.yetkili && t.yetkili.foto ? `<img class="mini" src="${t.yetkili.foto}" alt="">` : `<span class="mini badge">${repBadge(t)}</span>`}${flagUrl(t.ulke) ? `<img class="mini-flag" src="${flagUrl(t.ulke)}" alt="">` : ''}</span></td>
+      <td><span class="mini-wrap">${t.yetkili && safeImg(t.yetkili.foto) ? `<img class="mini" src="${safeImg(t.yetkili.foto)}" alt="">` : `<span class="mini badge">${repBadge(t)}</span>`}${flagUrl(t.ulke) ? `<img class="mini-flag" src="${flagUrl(t.ulke)}" alt="">` : ''}</span></td>
       <td><b>${esc(yerAd(t))}</b><small>${esc(t.tur === 'bolge' ? 'Bölge temsilcisi · Türkiye' : 'İl temsilcisi · ' + ulkeAd(t.ulke))}</small></td>
       <td>${esc(t.yetkili && t.yetkili.ad)}<small>${esc(t.yetkili && t.yetkili.unvan)}</small></td>
       <td><small>${esc([t.yetkili?.eposta, t.yetkili?.telefon, t.yetkili?.instagram].filter(Boolean).join(' · '))}</small></td></tr>`).join('')
@@ -84,7 +85,7 @@ export async function initContent(F, toast, authError) {
   }
   $('#temList').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) fillT(tems.find(t => t.id === tr.dataset.id)); });
 
-  function setFotoT(v) { fotoT = v || ''; $('#tFotoPrev').innerHTML = fotoT ? `<img src="${fotoT}" alt="Önizleme">` : previewBadge(); $('#tFotoDel').hidden = !fotoT; }
+  function setFotoT(v) { fotoT = safeImg(v); $('#tFotoPrev').innerHTML = fotoT ? `<img src="${fotoT}" alt="Önizleme">` : previewBadge(); $('#tFotoDel').hidden = !fotoT; }
   function previewBadge() {
     const ulke = $('#tUlke').value, bolgeMi = isBolge();
     const t = { ulke, tur: bolgeMi ? 'bolge' : 'il', bolge: $('#tBolge').value, il: ulke === 'TR' ? $('#tIl').value : $('#tSehir').value.trim() };
@@ -151,7 +152,7 @@ export async function initContent(F, toast, authError) {
   const nf = $('#newsForm');
   let news = [], editN = null, fotoN = '';
   const today = () => new Date().toISOString().slice(0, 10);
-  function setFotoN(v) { fotoN = v || ''; $('#nFotoPrev').innerHTML = fotoN ? `<img src="${fotoN}" alt="Önizleme">` : '<span>Kapak görseli yok</span>'; $('#nFotoDel').hidden = !fotoN; }
+  function setFotoN(v) { fotoN = safeImg(v); $('#nFotoPrev').innerHTML = fotoN ? `<img src="${fotoN}" alt="Önizleme">` : '<span>Kapak görseli yok</span>'; $('#nFotoDel').hidden = !fotoN; }
   function linkRow(l = {}) {
     const d = document.createElement('div'); d.className = 'lrow';
     d.innerHTML = `<input class="lAd" placeholder="Bağlantı adı (ör. Kayıt formu)" value="${esc(l.ad || '')}"><input class="lUrl" type="url" placeholder="https://…" value="${esc(l.url || '')}"><button type="button" aria-label="Bağlantıyı kaldır">×</button>`;
@@ -170,7 +171,7 @@ export async function initContent(F, toast, authError) {
   }
   function renderN() {
     $('#newsList').innerHTML = news.length ? news.map(n => `<tr data-id="${esc(n.id)}" tabindex="0" class="${editN === n.id ? 'on' : ''}">
-      <td>${n.foto ? `<img class="mini wide" src="${n.foto}" alt="">` : '<span class="mini wide"></span>'}</td>
+      <td>${safeImg(n.foto) ? `<img class="mini wide" src="${safeImg(n.foto)}" alt="">` : '<span class="mini wide"></span>'}</td>
       <td><b>${esc(n.baslik)}</b><small>${esc((n.ozet || '').slice(0, 90))}</small></td>
       <td>${n.tarih && n.tarih.toDate ? n.tarih.toDate().toLocaleDateString('tr-TR') : '—'}</td>
       <td><span class="pill" data-d="${n.yayinda ? 'kabul' : 'red'}">${n.yayinda ? 'Yayında' : 'Taslak'}</span></td></tr>`).join('')

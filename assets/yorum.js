@@ -2,10 +2,10 @@
    yorumlar/{id}  → { hedef:'haber'|'blog', hedefId, uid, kullaniciAdi, adSoyad, metin, durum, olusturuldu }
    yorumSayac/{uid} → { son } — kurallar 30 sn'de en fazla 1 yorum izin verir (spam koruması)
    Yorum yazmak için giriş + profil gerekir; ad ve kullanıcı adı kurallarca profille eşleştirilir. */
-import { fb, ready, authError } from './fb.js?v=202612062212';
+import { fb, ready, authError } from './fb.js?v=202612062220';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(s) ? s : '';
+const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
 const ago = ts => {
   const d = ts && ts.toDate ? ts.toDate() : null; if (!d) return 'şimdi';
   const s = (Date.now() - d) / 1000;

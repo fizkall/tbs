@@ -1,5 +1,5 @@
 /* TBS — Yönetim paneli: başvuruları listele, incele, durum güncelle, CSV indir */
-import { fb, ready, authError, googleLogin, checkAdmin, redirectResult } from './fb.js?v=202612062212';
+import { fb, ready, authError, googleLogin, checkAdmin, redirectResult } from './fb.js?v=202612062220';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -108,7 +108,7 @@ function listen() {
   const q = F.F.query(F.F.collection(F.db, 'basvurular'), F.F.orderBy('olusturuldu', 'desc'));
   unsub = F.F.onSnapshot(q, snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612062212').then(m => m.initContent(F, toast, authError)).catch(e => { toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612062212').then(m => m.initEk(F, toast, authError)).catch(e => { toast('Ek sekmeler yüklenemedi'); }); }
+    if (!contentInit) { contentInit = true; import('./yonetim-icerik.js?v=202612062220').then(m => m.initContent(F, toast, authError)).catch(e => { toast('İçerik editörü yüklenemedi'); }); import('./yonetim-ek.js?v=202612062220').then(m => m.initEk(F, toast, authError)).catch(e => { toast('Ek sekmeler yüklenemedi'); }); }
     fillAreas(); render();
     if (openId) { const r = rows.find(x => x.id === openId); r ? openDetail(r.id, true) : closeDetail(); }
   }, err => {
@@ -165,7 +165,7 @@ async function initMap() {
   if (map || !window.L) return;
   map = L.map('admMap', { worldCopyJump: false, scrollWheelZoom: false, minZoom: 1.5, zoomSnap: 0.25, attributionControl: false }).setView([39, 35], 5);
   try {
-    const { loadGeo } = await import('./harita.js?v=202612062212');
+    const { loadGeo } = await import('./harita.js?v=202612062220');
     const { tr, dunya } = await loadGeo();
     L.geoJSON(dunya, { style: { color: '#ffffff', weight: 0.6, fillColor: '#d5d8df', fillOpacity: 1 }, interactive: false }).addTo(map);
     L.geoJSON(tr, { style: f => ({ color: '#ffffff', weight: 0.8, fillColor: f.properties.bg ? '#e7e9ee' : '#c9cdd6', fillOpacity: 1 }), interactive: false }).addTo(map);
@@ -246,7 +246,7 @@ $('#cOk').addEventListener('click', async () => {
 $('#csvBtn').addEventListener('click', () => {
   const list = filtered();
   const head = ['Başvuru tarihi', 'Durum', 'Ad Soyad', 'E-posta', 'Telefon', 'Yaş', 'İl', 'Öğrenim', 'Okul', 'Bölüm', 'Çalışma alanı', 'Fotoğraf izni', 'Not', ...Q.map(q => q.title)];
-  const cell = v => { v = Array.isArray(v) ? v.join(' | ') : (v ?? ''); v = String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const cell = v => { v = Array.isArray(v) ? v.join(' | ') : (v ?? ''); v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const lines = [head.map(cell).join(';')].concat(list.map(r => [fmt(r.olusturuldu), DURUM[r.durum || 'yeni'], r.ad, r.eposta, r.telefon, r.yas, r.il, r.ogrenim, r.okul, r.bolum, r.calismaAlani, r.fotoIzni ? 'Var' : 'Yok', r.not, ...Q.map(q => (r.yanitlar || {})[q.id])].map(cell).join(';')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);

@@ -1,9 +1,9 @@
 /* TBS — Hesabım: profil oluşturma/düzenleme
    profiller/{uid}            → herkese açık profil (e-posta SAKLANMAZ)
    kullaniciAdlari/{ad}       → { uid } — kullanıcı adının tekliğini kurallar garanti eder */
-import { authError } from './fb.js?v=202612062212';
-import { startAuth, msg } from './auth-ui.js?v=202612062212';
-import { qrDataUrl } from './qr.js?v=202612062212';
+import { authError } from './fb.js?v=202612062220';
+import { startAuth, msg } from './auth-ui.js?v=202612062220';
+import { qrDataUrl } from './qr.js?v=202612062220';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -116,7 +116,7 @@ $('#pfForm').addEventListener('submit', async e => {
     const d = await S.getDoc(pref); fill(d.data());
     msg($('#pfMsg'), 'Profilin kaydedildi.', true);
     const geri = new URLSearchParams(location.search).get('geri');
-    if (geri === 'secim') { $('#pcBack').hidden = false; $('#pcBack').innerHTML = 'Profilin hazır. <a href="secim" style="text-decoration:underline;font-weight:700">Seçim sayfasına dön →</a>'; }
+    if (geri && /^[a-z-]+(\?[\w=&%.-]*)?(#[\w-]*)?$/i.test(geri)) { $('#pcBack').hidden = false; $('#pcBack').innerHTML = `Profilin hazır. <a href="${esc(geri)}" style="text-decoration:underline;font-weight:700">Kaldığın sayfaya dön →</a>`; }
   } catch (err) { msg($('#pfMsg'), err.mine || authError(err)); }
   btn.disabled = false; btn.classList.remove('loading');
 });
@@ -139,8 +139,10 @@ startAuth(async (u, Fb) => {
   F = Fb; user = u;
   $('#pfWrap').hidden = !u;
   if (!u) return;
-  import('./mfa.js?v=202612062212').then(m => m.mountMfa(F, u, $('#mfaCard'))).catch(() => {});
-  try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); fill(d.exists() ? d.data() : null); }
+  import('./mfa.js?v=202612062220').then(m => m.mountMfa(F, u, $('#mfaCard'))).catch(() => {});
+  try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); fill(d.exists() ? d.data() : null);
+    const geri = new URLSearchParams(location.search).get('geri');
+    if (d.exists() && geri && /^[a-z-]+(\?[\w=&%.-]*)?(#[\w-]*)?$/i.test(geri)) { $('#pcBack').hidden = false; $('#pcBack').innerHTML = `Giriş yaptın. <a href="${esc(geri)}" style="text-decoration:underline;font-weight:700">Kaldığın sayfaya dön →</a>`; } }
   catch (e) { fill(null); }
   if (!prof && u.displayName) { const p = u.displayName.trim().split(/\s+/); $('#pfSoyad').value = p.length > 1 ? p.pop() : ''; $('#pfAd').value = p.join(' '); preview(); }
 });

@@ -160,10 +160,18 @@ service cloud.firestore {
         && d.olusturuldu == request.time
         && d.silinecek is timestamp
         && d.silinecek > request.time + duration.value(360, 'd')
-        && d.silinecek < request.time + duration.value(370, 'd');
+        && d.silinecek < request.time + duration.value(370, 'd')
+        && getAfter(/databases/$(database)/documents/gorusSayac/$(request.auth.uid)).data.son == request.time
+        && (!exists(/databases/$(database)/documents/gorusSayac/$(request.auth.uid))
+            || get(/databases/$(database)/documents/gorusSayac/$(request.auth.uid)).data.son < request.time - duration.value(60, 's'));
+    }
+    match /gorusSayac/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if verified() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['son']) && request.resource.data.son == request.time;
     }
     match /gorusler/{id} {
-      allow create: if validGorus();
+      allow create: if verified() && validGorus();
       allow read, delete: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum'])
@@ -178,6 +186,7 @@ service cloud.firestore {
         && d.kullaniciAdi is string && d.kullaniciAdi.matches('^[a-z0-9._]{3,20}$')
         && str(d.ad, 1, 40) && str(d.soyad, 1, 40) && str(d.bio, 0, 300)
         && d.foto is string && d.foto.size() < 200000
+        && (d.foto.size() == 0 || d.foto.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
         && d.baglantilar is list && d.baglantilar.size() <= 5
         && d.kod is string && d.kod.matches('^[A-Z2-9]{8}$')
         && d.herkeseAcik is bool
