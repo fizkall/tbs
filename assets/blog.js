@@ -1,5 +1,5 @@
 /* TBS — Blog ve Makaleler (herkese açık): liste + okuma görünümü (/blog#yazi-id) */
-import { fb, ready } from './fb.js?v=202612062241';
+import { fb, ready } from './fb.js?v=202612102115';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,7 +62,7 @@ function renderPost(p) {
       <div class="post-foot"><button type="button" class="btn-line" id="postShare">Bağlantıyı kopyala</button><a class="btn-line" href="blog">Tüm yazılar →</a></div>
       <section class="cm-wrap" id="postCm" aria-label="Yorumlar"></section>
     </div>`;
-  import('./yorum.js?v=202612062241').then(mod => mod.mountComments(read.querySelector('#postCm'), 'blog', p.id)).catch(() => {});
+  import('./yorum.js?v=202612102115').then(mod => mod.mountComments(read.querySelector('#postCm'), 'blog', p.id)).catch(() => {});
   $('#postShare').onclick = async e => {
     const url = location.href;
     try { if (navigator.share) await navigator.share({ title: p.baslik, url }); else { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopyalandı ✓'; } } catch (err) {}

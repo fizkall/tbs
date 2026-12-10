@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612062241';
-import { qrDataUrl } from './qr.js?v=202612062241';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612102115';
+import { qrDataUrl } from './qr.js?v=202612102115';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -293,13 +293,14 @@ export function initSecim(F, toast, authError) {
     const lk = locked();
     $('#sAdaylar').innerHTML = adaylar.length ? adaylar.map((a, i) => `<div class="aday-row${lk ? ' locked' : ''}" data-i="${i}">
       <label class="ap" title="Fotoğraf seç">${safeImg(a.foto) ? `<img src="${safeImg(a.foto)}" alt="">` : esc(ini(a.ad))}${lk ? '' : '<input type="file" accept="image/*" aria-label="Aday fotoğrafı">'}</label>
-      <div><input type="text" class="a-ad" maxlength="80" placeholder="Aday adı soyadı" value="${esc(a.ad)}" ${lk ? 'readonly' : ''}><textarea class="a-ac" rows="2" maxlength="300" placeholder="Kısa tanıtım (isteğe bağlı)" ${lk ? 'readonly' : ''}>${esc(a.aciklama)}</textarea></div>
+      <div><input type="text" class="a-ad" maxlength="80" placeholder="Aday adı soyadı" value="${esc(a.ad)}" ${lk ? 'readonly' : ''}><textarea class="a-ac" rows="2" maxlength="300" placeholder="Kısa tanıtım (isteğe bağlı)" ${lk ? 'readonly' : ''}>${esc(a.aciklama)}</textarea><input type="text" class="a-un" maxlength="21" placeholder="@kullanıcı adı (vaatlerini kendisi düzenlesin)" value="${a.kullaniciAdi ? '@' + esc(a.kullaniciAdi) : ''}" ${lk ? 'readonly' : ''} autocapitalize="off" spellcheck="false"></div>
       ${lk ? '<span></span>' : '<button type="button" class="x" aria-label="Adayı çıkar">×</button>'}</div>`).join('') : '<p class="hint">Henüz aday yok.</p>';
     $('#sAdayEkle').hidden = lk || adaylar.length >= 10;
   }
   $('#sAdaylar').addEventListener('input', e => {
     const r = e.target.closest('.aday-row'); if (!r) return; const a = adaylar[+r.dataset.i];
     if (e.target.classList.contains('a-ad')) a.ad = e.target.value; if (e.target.classList.contains('a-ac')) a.aciklama = e.target.value;
+    if (e.target.classList.contains('a-un')) a.kullaniciAdi = e.target.value.trim().replace(/^@/, '').toLowerCase();
   });
   $('#sAdaylar').addEventListener('change', async e => {
     if (e.target.type !== 'file') return; const r = e.target.closest('.aday-row'), f = e.target.files[0]; if (!f) return;
@@ -361,17 +362,28 @@ export function initSecim(F, toast, authError) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const baslik = $('#sBaslik').value.trim();
-    const ad = adaylar.map(a => ({ id: a.id, ad: a.ad.trim(), aciklama: (a.aciklama || '').trim(), foto: a.foto || '' }));
+    const ad = adaylar.map(a => ({ id: a.id, ad: a.ad.trim(), aciklama: (a.aciklama || '').trim(), foto: safeImg(a.foto), kullaniciAdi: (a.kullaniciAdi || '').trim(), uid: a.uid || '' }));
     if (baslik.length < 3) return toast('Seçimin adını yaz.');
     if (!ad.length) return toast('En az bir aday ekle.');
     if (ad.some(a => a.ad.length < 2)) return toast('Her adayın adını yaz.');
+    if (!locked()) {
+      /* @kullanıcı adı → hesap (uid): aday kendi vaatlerini düzenleyebilsin */
+      for (const a of ad) {
+        if (!a.kullaniciAdi) { a.uid = ''; continue; }
+        if (!/^[a-z0-9._]{3,20}$/.test(a.kullaniciAdi)) return toast(`Geçersiz kullanıcı adı: @${a.kullaniciAdi}`);
+        try { const d = await S.getDoc(S.doc(F.db, 'kullaniciAdlari', a.kullaniciAdi)); if (!d.exists()) return toast(`@${a.kullaniciAdi} adında bir profil yok. Aday önce sitede profil oluşturmalı.`); a.uid = d.data().uid; }
+        catch (err) { return toast(authError(err)); }
+      }
+      const uids = ad.map(a => a.uid).filter(Boolean);
+      if (new Set(uids).size !== uids.length) return toast('Aynı hesap iki adaya bağlanamaz.');
+    }
     const bv = $('#sBitis').value;
     const data = { baslik, aciklama: $('#sAciklama').value.trim(), secmen: $('#sSecmen').value, bitis: bv ? S.Timestamp.fromDate(new Date(bv)) : null, guncellendi: S.serverTimestamp() };
-    if (!locked()) data.adaylar = ad;
+    if (!locked()) { data.adaylar = ad; data.adayUids = ad.map(a => a.uid).filter(Boolean); }
     const btn = $('#sSave'); btn.disabled = true;
     try {
       if (edit) await S.updateDoc(S.doc(F.db, 'secimler', edit), data);
-      else { const r = await S.addDoc(S.collection(F.db, 'secimler'), { ...data, adaylar: ad, durum: 'taslak', sonucAcik: false, olusturan: me(), olusturuldu: S.serverTimestamp() }); edit = r.id; }
+      else { const r = await S.addDoc(S.collection(F.db, 'secimler'), { ...data, adaylar: ad, adayUids: ad.map(a => a.uid).filter(Boolean), durum: 'taslak', sonucAcik: false, olusturan: me(), olusturuldu: S.serverTimestamp() }); edit = r.id; }
       toast('Seçim kaydedildi');
       $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = false; $('#sListeBox').hidden = data.secmen !== 'liste';
     } catch (err) { toast(authError(err)); }
@@ -418,7 +430,7 @@ export function initSecim(F, toast, authError) {
     const s = list.find(x => x.id === id);
     try {
       if (s && s.durum === 'acik') await S.updateDoc(S.doc(F.db, 'secimler', id), { durum: 'kapali', guncellendi: S.serverTimestamp() });
-      for (const sub of ['katilim', 'secmenler', 'sayim']) {
+      for (const sub of ['katilim', 'secmenler', 'sayim', 'vaatler']) {
         const q = await S.getDocs(S.collection(F.db, 'secimler', id, sub));
         for (let i = 0; i < q.docs.length; i += 400) { const b = S.writeBatch(F.db); q.docs.slice(i, i + 400).forEach(d => b.delete(d.ref)); await b.commit(); }
       }

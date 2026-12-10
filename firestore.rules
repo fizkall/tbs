@@ -291,9 +291,20 @@ service cloud.firestore {
         && birArtti(n, o, 'a0') && birArtti(n, o, 'a1') && birArtti(n, o, 'a2') && birArtti(n, o, 'a3') && birArtti(n, o, 'a4')
         && birArtti(n, o, 'a5') && birArtti(n, o, 'a6') && birArtti(n, o, 'a7') && birArtti(n, o, 'a8') && birArtti(n, o, 'a9');
     }
+    function validVaat(uid) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid','tanitim','vaatler','calismaLink','calismaPdf','guncellendi'])
+        && d.uid == uid
+        && str(d.tanitim, 0, 2000)
+        && d.vaatler is list && d.vaatler.size() <= 10
+        && str(d.calismaLink, 0, 300) && (d.calismaLink.size() == 0 || d.calismaLink.matches('^https://[^\\s"<>]+$'))
+        && d.calismaPdf is string && d.calismaPdf.size() < 900000
+        && d.guncellendi == request.time;
+    }
     function validSecim() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['baslik','aciklama','adaylar','secmen','durum','sonucAcik','bitis','olusturan','olusturuldu','guncellendi'])
+      return d.keys().hasOnly(['baslik','aciklama','adaylar','adayUids','secmen','durum','sonucAcik','bitis','olusturan','olusturuldu','guncellendi'])
+        && (!('adayUids' in d) || (d.adayUids is list && d.adayUids.size() <= 10))
         && str(d.baslik, 3, 140) && str(d.aciklama, 0, 2000)
         && d.adaylar is list && d.adaylar.size() >= 1 && d.adaylar.size() <= 10
         && d.secmen in ['herkes','uye','liste']
@@ -302,10 +313,13 @@ service cloud.firestore {
         && (d.bitis == null || d.bitis is timestamp);
     }
     match /secimler/{id} {
-      allow read: if resource.data.durum in ['acik','kapali'] || isAdmin();
+      allow read: if resource.data.durum in ['acik','kapali'] || isAdmin()
+        || (signedIn() && request.auth.uid in resource.data.get('adayUids', []));
       allow create: if isAdmin() && validSecim() && request.resource.data.durum == 'taslak';
       allow update: if isAdmin() && validSecim()
-        && (resource.data.durum == 'taslak' || request.resource.data.adaylar == resource.data.adaylar);
+        && (resource.data.durum == 'taslak'
+            || (request.resource.data.adaylar == resource.data.adaylar
+                && request.resource.data.get('adayUids', []) == resource.data.get('adayUids', [])));
       allow delete: if isAdmin() && resource.data.durum != 'acik';
 
       match /secmenler/{email} {
@@ -321,6 +335,16 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/secimler/$(id)/sayim/toplam).data.toplam
              == get(/databases/$(database)/documents/secimler/$(id)/sayim/toplam).data.toplam + 1;
         allow delete: if isAdmin() && secimDoc(id).durum != 'acik';
+      }
+      // Aday tanıtımı ve vaatleri — belge kimliği = adayın uid'si; aday kendisi düzenler (oylama bitene kadar)
+      match /vaatler/{uid} {
+        allow read: if secimDoc(id).durum in ['acik','kapali'] || isAdmin() || (signedIn() && request.auth.uid == uid);
+        allow create, update: if validVaat(uid)
+          && (isAdmin()
+              || (verified() && request.auth.uid == uid
+                  && uid in secimDoc(id).get('adayUids', [])
+                  && secimDoc(id).durum != 'kapali'));
+        allow delete: if isAdmin();
       }
       match /sayim/{doc} {
         allow read: if isAdmin() || secimDoc(id).sonucAcik == true;

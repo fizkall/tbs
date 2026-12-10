@@ -3,8 +3,8 @@
    secimler/{id}/katilim/{uid}  → bu hesap oy kullandı mı (içinde aday YOK)
    secimler/{id}/sayim/toplam   → { toplam, oylar: { a0: n, a1: n, … } }
    Oy = tek batch: katilim oluştur + sayımda bir adayı 1 artır (kurallar ikisini birlikte zorunlu kılar) */
-import { authError } from './fb.js?v=202612062241';
-import { startAuth, isVerified } from './auth-ui.js?v=202612062241';
+import { authError } from './fb.js?v=202612102115';
+import { startAuth, isVerified } from './auth-ui.js?v=202612102115';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,8 +17,28 @@ let F = null, user = null, profil = undefined, elections = [], state = {}; // pr
 const unsubs = {};
 const verified = () => isVerified(user);
 
+let adayUnsub = null;
+function adayPanel(u) {
+  adayUnsub && adayUnsub(); adayUnsub = null;
+  let box = $('#adayPanel');
+  if (!box) { box = document.createElement('div'); box.id = 'adayPanel'; box.className = 'wrap'; $('#elList').before(box); }
+  box.innerHTML = ''; box.dataset.key = '';
+  if (!u) return;
+  const S = F.F;
+  adayUnsub = S.onSnapshot(S.query(S.collection(F.db, 'secimler'), S.where('adayUids', 'array-contains', u.uid)), async snap => {
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const key = list.map(x => x.id + ':' + x.durum).join('|');
+    if (box.dataset.key === key) return; // düzenleme sürerken paneli boşuna yenileme
+    box.dataset.key = key;
+    box.innerHTML = list.map(x => `<section class="ap" id="ap-${esc(x.id)}"></section>`).join('');
+    const m = list.length ? await import('./vaat.js?v=202612102115') : null;
+    for (const x of list) m.mountEditor(F, u, x, box.querySelector('#ap-' + CSS.escape(x.id)));
+  }, () => {});
+}
+
 async function onUser(u, Fb) {
   F = Fb; user = u; profil = undefined;
+  adayPanel(u);
   if (!u) { Object.values(state).forEach(s => { s.voted = false; s.eligible = null; }); render(); return; }
   try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); profil = d.exists() ? d.data() : null; } catch (e) { profil = null; }
   await Promise.all(elections.map(e => checkVoter(e.id)));
@@ -42,9 +62,10 @@ async function checkVoter(id) {
 const isOpen = s => s.durum === 'acik' && !(s.bitis && s.bitis.toDate && s.bitis.toDate() <= new Date());
 function cardHtml(id, a, st, canVote) {
   const img = safeImg(a.foto);
-  return `<button type="button" class="cand" data-el="${esc(id)}" data-c="${esc(a.id)}" aria-pressed="${st.sel === a.id}" ${canVote ? '' : 'disabled'}>
+  return `<div class="cand-w"><button type="button" class="cand" data-el="${esc(id)}" data-c="${esc(a.id)}" aria-pressed="${st.sel === a.id}" ${canVote ? '' : 'disabled'}>
     <div class="c-ph">${img ? `<img src="${img}" alt="">` : `<span>${esc(initials(a.ad))}</span>`}</div>
-    <div class="c-b"><b>${esc(a.ad)}</b>${a.aciklama ? `<small>${esc(a.aciklama)}</small>` : ''}</div></button>`;
+    <div class="c-b"><b>${esc(a.ad)}</b>${a.aciklama ? `<small>${esc(a.aciklama)}</small>` : ''}</div></button>
+    ${a.uid ? `<button type="button" class="cand-more" data-el="${esc(id)}" data-c="${esc(a.id)}">Tanıtım ve vaatler →</button>` : ''}</div>`;
 }
 function resultsHtml(s, sayim) {
   if (!sayim) return '';
@@ -84,6 +105,8 @@ function render() {
 }
 
 $('#elList').addEventListener('click', e => {
+  const more = e.target.closest('.cand-more');
+  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612102115').then(m => m.showVaat(F, more.dataset.el, a)); return; }
   const c = e.target.closest('.cand'); if (c && !c.disabled) { state[c.dataset.el].sel = c.dataset.c; render(); return; }
   const v = e.target.closest('.js-vote'); if (v) openConfirm(v.dataset.el);
 });
