@@ -3,8 +3,8 @@
    secimler/{id}/katilim/{uid}  → bu hesap oy kullandı mı (içinde aday YOK)
    secimler/{id}/sayim/toplam   → { toplam, oylar: { a0: n, a1: n, … } }
    Oy = tek batch: katilim oluştur + sayımda bir adayı 1 artır (kurallar ikisini birlikte zorunlu kılar) */
-import { authError } from './fb.js?v=202612102115';
-import { startAuth, isVerified } from './auth-ui.js?v=202612102115';
+import { authError } from './fb.js?v=202612110023';
+import { startAuth, isVerified } from './auth-ui.js?v=202612110023';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,7 +13,7 @@ const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).
 const fmtDT = ts => ts && ts.toDate ? ts.toDate().toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
 const msg = (el, text, ok) => { el.textContent = text || ''; el.className = 'auth-msg' + (text ? (ok ? ' ok' : ' bad') : ''); };
 
-let F = null, user = null, profil = undefined, elections = [], state = {}; // profil: undefined=bilinmiyor, null=yok
+let F = null, user = null, profil = undefined, elections = [], basv = [], state = {}; // profil: undefined=bilinmiyor, null=yok
 const unsubs = {};
 const verified = () => isVerified(user);
 
@@ -31,7 +31,7 @@ function adayPanel(u) {
     if (box.dataset.key === key) return; // düzenleme sürerken paneli boşuna yenileme
     box.dataset.key = key;
     box.innerHTML = list.map(x => `<section class="ap" id="ap-${esc(x.id)}"></section>`).join('');
-    const m = list.length ? await import('./vaat.js?v=202612102115') : null;
+    const m = list.length ? await import('./vaat.js?v=202612110023') : null;
     for (const x of list) m.mountEditor(F, u, x, box.querySelector('#ap-' + CSS.escape(x.id)));
   }, () => {});
 }
@@ -40,8 +40,9 @@ async function onUser(u, Fb) {
   F = Fb; user = u; profil = undefined;
   adayPanel(u);
   if (!u) { Object.values(state).forEach(s => { s.voted = false; s.eligible = null; }); render(); return; }
+  renderBasv();
   try { const d = await F.F.getDoc(F.F.doc(F.db, 'profiller', u.uid)); profil = d.exists() ? d.data() : null; } catch (e) { profil = null; }
-  await Promise.all(elections.map(e => checkVoter(e.id)));
+  await Promise.all([...elections, ...basv].map(e => checkVoter(e.id)));
   render();
 }
 
@@ -75,8 +76,9 @@ function resultsHtml(s, sayim) {
   return `<div class="res"><h3>Sonuçlar · ${tot} oy</h3>${rows.map(r => `<div class="res-row${r.n === max && max > 0 ? ' win' : ''}"><b>${esc(r.a.ad)}</b><div class="bar"><i style="width:${tot ? (r.n / tot * 100).toFixed(1) : 0}%"></i></div><em>${r.n} · %${tot ? Math.round(r.n / tot * 100) : 0}</em></div>`).join('')}</div>`;
 }
 function render() {
+  renderBasv();
   const box = $('#elList');
-  if (!elections.length) { box.innerHTML = '<div class="el-empty">Şu an açık bir seçim yok. Seçim başladığında burada görünecek.</div>'; return; }
+  if (!elections.length) { box.innerHTML = basv.length ? '' : '<div class="el-empty">Şu an açık bir seçim yok. Seçim başladığında burada görünecek.</div>'; return; }
   box.innerHTML = elections.map(e => {
     const s = e, st = state[e.id], open = isOpen(s);
     const logged = user && verified();
@@ -106,9 +108,100 @@ function render() {
 
 $('#elList').addEventListener('click', e => {
   const more = e.target.closest('.cand-more');
-  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612102115').then(m => m.showVaat(F, more.dataset.el, a)); return; }
+  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612110023').then(m => m.showVaat(F, more.dataset.el, a)); return; }
   const c = e.target.closest('.cand'); if (c && !c.disabled) { state[c.dataset.el].sel = c.dataset.c; render(); return; }
   const v = e.target.closest('.js-vote'); if (v) openConfirm(v.dataset.el);
+});
+
+/* ---------------- aday ol (yönetici başvuruyu açtığı taslak seçimler) ---------------- */
+const SLOTS = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
+const abDraft = {}; // yazılan kısa tanıtım yeniden çizimde kaybolmasın
+function smallFoto(src) {
+  return new Promise(res => {
+    if (!safeImg(src)) return res('');
+    const im = new Image();
+    im.onload = () => {
+      const n = Math.min(240, im.naturalWidth, im.naturalHeight) || 240, c = document.createElement('canvas'); c.width = c.height = n;
+      const k = Math.min(im.naturalWidth, im.naturalHeight), g = c.getContext('2d');
+      g.drawImage(im, (im.naturalWidth - k) / 2, (im.naturalHeight - k) / 2, k, k, 0, 0, n, n);
+      let q = .86, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 70000 && q > .3) { q -= .14; out = c.toDataURL('image/jpeg', q); }
+      res(out.length <= 70000 ? out : '');
+    };
+    im.onerror = () => res(''); im.src = src;
+  });
+}
+function basvHtml(s) {
+  const st = state[s.id] || {}, ad = s.adaylar || [], mine = user && (s.adayUids || []).includes(user.uid);
+  let foot = '';
+  if (!user) foot = `<div class="el-msg">Aday olmak için yukarıdan giriş yap.</div>`;
+  else if (!verified()) foot = `<div class="el-msg">Aday olmak için önce e-postanı doğrula.</div>`;
+  else if (profil === undefined) foot = `<div class="el-msg">Kontrol ediliyor…</div>`;
+  else if (profil === null) foot = `<div class="el-msg no">Aday olmak için önce TBS profilini oluşturman gerekiyor. Adlı soyadın ve fotoğrafın profilinden alınır. <a href="hesap?geri=secim">Profilini oluştur →</a></div>`;
+  else if (mine) foot = `<div class="el-msg ok">✓ Bu seçimde adaysın. Tanıtımını, vaatlerini ve çalışmalarını aşağıdaki aday panelinden düzenleyebilirsin; oylama başlayınca seçmenler bunları görecek.</div>
+    <div class="vote-bar"><button type="button" class="btn-line js-cekil" data-el="${esc(s.id)}">Adaylıktan çekil</button><span class="note">Oylama başlamadan önce istediğin zaman çekilebilirsin.</span></div>`;
+  else if (st.eligible === false) foot = `<div class="el-msg no">Bu hesabın (${esc(user.email)}) bu seçimde oy hakkı yok; aday olabilmek için oy hakkın olmalı.${s.secmen === 'uye' ? ' Üyelik başvurunun kabul edilmiş olması gerekiyor.' : ''}</div>`;
+  else if (ad.length >= 10) foot = `<div class="el-msg">Aday kontenjanı (10) doldu.</div>`;
+  else if (st.eligible === true) foot = `<form class="ab-form" data-el="${esc(s.id)}">
+      <div class="ab-me">${safeImg(profil.foto) ? `<img src="${safeImg(profil.foto)}" alt="">` : `<span>${esc(initials(profil.ad + ' ' + profil.soyad))}</span>`}<div><b>${esc(profil.ad)} ${esc(profil.soyad)}</b><small>@${esc(profil.kullaniciAdi)} · ad ve fotoğraf profilinden alınır</small></div></div>
+      <label for="abT-${esc(s.id)}">Aday kartında görünecek kısa tanıtım <small>(isteğe bağlı, en fazla 300 karakter)</small></label>
+      <textarea id="abT-${esc(s.id)}" class="ab-t" maxlength="300" rows="3" placeholder="Örn. Bilim iletişimi ekibinden; topluluğu okullara taşımak istiyorum.">${esc(abDraft[s.id] || '')}</textarea>
+      <label class="ab-ok"><input type="checkbox" required> Bu seçimde aday olmak istiyorum.</label>
+      <div class="vote-bar" style="margin-top:14px"><button type="submit" class="btn-slant">Aday ol</button><span class="note auth-msg" role="status"></span></div></form>`;
+  else foot = `<div class="el-msg">Kontrol ediliyor…</div>`;
+  return `<article class="el ab" id="ab-${esc(s.id)}">
+    <div class="el-head"><span class="eyebrow">Aday başvurusu</span><span class="el-badge basvuru">Başvuru açık</span></div>
+    <h2>${esc(s.baslik)}<span class="dot">.</span></h2>
+    ${s.aciklama ? `<p class="desc">${esc(s.aciklama)}</p>` : ''}
+    <p class="meta">${ad.length ? `${ad.length} aday` : 'Henüz aday yok, ilk sen ol'} · Oylama, yönetim başvuruları kapatınca başlayacak.</p>
+    ${ad.length ? `<div class="ab-names">${ad.map(a => `<span>${safeImg(a.foto) ? `<img src="${safeImg(a.foto)}" alt="">` : `<i>${esc(initials(a.ad))}</i>`}${esc(a.ad)}</span>`).join('')}</div>` : ''}
+    ${foot}</article>`;
+}
+function renderBasv() {
+  let box = $('#abList');
+  if (!box) { box = document.createElement('div'); box.id = 'abList'; box.className = 'wrap'; $('#elList').before(box); }
+  if (box.contains(document.activeElement) && document.activeElement.matches('textarea, input')) return; // yazarken bozma
+  box.innerHTML = basv.map(basvHtml).join('');
+}
+$('#elList').parentNode.addEventListener('input', e => { const t = e.target.closest('.ab-t'); if (t) abDraft[t.closest('.ab-form').dataset.el] = t.value; });
+$('#elList').parentNode.addEventListener('submit', async e => {
+  const f = e.target.closest('.ab-form'); if (!f) return; e.preventDefault();
+  const id = f.dataset.el, btn = f.querySelector('[type=submit]'), m = f.querySelector('.auth-msg'), S = F.F;
+  if (!user || !profil) return;
+  btn.disabled = true; btn.classList.add('loading'); msg(m, '');
+  try {
+    const foto = await smallFoto(profil.foto);
+    await S.runTransaction(F.db, async tx => {
+      const ref = S.doc(F.db, 'secimler', id), snap = await tx.get(ref);
+      const s = snap.exists() ? snap.data() : null;
+      if (!s || s.durum !== 'taslak' || !s.adaylik) throw Object.assign(new Error('Bu seçimde aday başvurusu kapandı.'), { tbs: 1 });
+      const ad = s.adaylar || [], uids = s.adayUids || [];
+      if (uids.includes(user.uid)) return;
+      if (ad.length >= 10) throw Object.assign(new Error('Aday kontenjanı doldu.'), { tbs: 1 });
+      const used = new Set(ad.map(a => a.id)), slot = SLOTS.find(x => !used.has(x));
+      tx.update(ref, {
+        adaylar: [...ad, { id: slot, ad: `${profil.ad} ${profil.soyad}`, aciklama: (abDraft[id] || '').trim().slice(0, 300), foto, kullaniciAdi: profil.kullaniciAdi, uid: user.uid }],
+        adayUids: [...uids, user.uid]
+      });
+    });
+    delete abDraft[id]; document.activeElement && document.activeElement.blur(); renderBasv();
+    $('#ab-' + CSS.escape(id))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    btn.disabled = false; btn.classList.remove('loading');
+    msg(m, err.tbs ? err.message : err.code === 'permission-denied' ? 'Aday olunamadı: başvuru kapanmış ya da bu hesabın oy hakkı yok olabilir.' : authError(err));
+  }
+});
+$('#elList').parentNode.addEventListener('click', async e => {
+  const b = e.target.closest('.js-cekil'); if (!b) return;
+  if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = 'Emin misin? Tekrar bas'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Adaylıktan çekil'; } }, 4000); return; }
+  const id = b.dataset.el, S = F.F; b.disabled = true;
+  try {
+    await S.runTransaction(F.db, async tx => {
+      const ref = S.doc(F.db, 'secimler', id), snap = await tx.get(ref), s = snap.exists() ? snap.data() : null;
+      if (!s || s.durum !== 'taslak') throw Object.assign(new Error('Oylama başladığı için artık çekilemezsin.'), { tbs: 1 });
+      tx.update(ref, { adaylar: (s.adaylar || []).filter(a => a.uid !== user.uid), adayUids: (s.adayUids || []).filter(u => u !== user.uid) });
+    });
+  } catch (err) { b.disabled = false; b.textContent = err.tbs ? err.message : authError(err); }
 });
 
 /* ---------------- oy verme ---------------- */
@@ -159,5 +252,14 @@ async function boot() {
     }
     render();
   }, err => { $('#elList').innerHTML = `<div class="el-empty">Seçimler yüklenemedi: ${esc(authError(err))}</div>`; });
+  S.onSnapshot(S.query(S.collection(F.db, 'secimler'), S.where('durum', '==', 'taslak'), S.where('adaylik', '==', true)), async snap => {
+    basv = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    for (const e of basv) {
+      const prev = state[e.id];
+      state[e.id] = { voted: false, eligible: null, sel: null, sayim: null, ...(prev || {}), secim: e };
+      if (!prev && user && verified()) await checkVoter(e.id);
+    }
+    render();
+  }, () => {});
 }
 boot();

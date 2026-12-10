@@ -303,23 +303,68 @@ service cloud.firestore {
     }
     function validSecim() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['baslik','aciklama','adaylar','adayUids','secmen','durum','sonucAcik','bitis','olusturan','olusturuldu','guncellendi'])
+      return d.keys().hasOnly(['baslik','aciklama','adaylar','adayUids','adaylik','secmen','durum','sonucAcik','bitis','olusturan','olusturuldu','guncellendi'])
         && (!('adayUids' in d) || (d.adayUids is list && d.adayUids.size() <= 10))
         && str(d.baslik, 3, 140) && str(d.aciklama, 0, 2000)
-        && d.adaylar is list && d.adaylar.size() >= 1 && d.adaylar.size() <= 10
+        && d.adaylar is list && d.adaylar.size() <= 10
+        && (d.durum == 'taslak' || d.adaylar.size() >= 1)
+        && (!('adaylik' in d) || d.adaylik is bool)
         && d.secmen in ['herkes','uye','liste']
         && d.durum in ['taslak','acik','kapali']
         && d.sonucAcik is bool
         && (d.bitis == null || d.bitis is timestamp);
     }
+    // Üye kendini aday yapar: yalnızca başvurusu açık taslak seçimde, oy hakkı ve profili varsa, listenin sonuna kendi kaydını ekler
+    function idBos(l, k) {
+      return (l.size() <= 0 || l[0].id != k) && (l.size() <= 1 || l[1].id != k) && (l.size() <= 2 || l[2].id != k)
+        && (l.size() <= 3 || l[3].id != k) && (l.size() <= 4 || l[4].id != k) && (l.size() <= 5 || l[5].id != k)
+        && (l.size() <= 6 || l[6].id != k) && (l.size() <= 7 || l[7].id != k) && (l.size() <= 8 || l[8].id != k)
+        && (l.size() <= 9 || l[9].id != k);
+    }
+    function adayOl(id) {
+      let o = resource.data;
+      let n = request.resource.data;
+      let e = n.adaylar[n.adaylar.size() - 1];
+      let p = profilDoc();
+      return o.durum == 'taslak' && o.get('adaylik', false) == true
+        && n.diff(o).affectedKeys().hasOnly(['adaylar','adayUids'])
+        && !(request.auth.uid in o.get('adayUids', []))
+        && o.adaylar.size() < 10
+        && n.adaylar == o.adaylar.concat([e])
+        && n.adayUids == o.get('adayUids', []).concat([request.auth.uid])
+        && e.keys().hasAll(['id','ad','aciklama','foto','kullaniciAdi','uid'])
+        && e.keys().hasOnly(['id','ad','aciklama','foto','kullaniciAdi','uid'])
+        && e.id in ['a0','a1','a2','a3','a4','a5','a6','a7','a8','a9'] && idBos(o.adaylar, e.id)
+        && e.uid == request.auth.uid
+        && e.kullaniciAdi == p.kullaniciAdi
+        && e.ad == p.ad + ' ' + p.soyad
+        && str(e.aciklama, 0, 300)
+        && e.foto is string && e.foto.size() < 100000
+        && (e.foto.size() == 0 || e.foto.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && oyHakki(id);
+    }
+    function adayCekil() {
+      let o = resource.data;
+      let n = request.resource.data;
+      return o.durum == 'taslak'
+        && n.diff(o).affectedKeys().hasOnly(['adaylar','adayUids'])
+        && request.auth.uid in o.get('adayUids', [])
+        && n.adayUids == o.adayUids.removeAll([request.auth.uid])
+        && n.adaylar.size() == o.adaylar.size() - 1
+        && o.adaylar.hasAll(n.adaylar)
+        && o.adaylar.removeAll(n.adaylar).size() == 1
+        && o.adaylar.removeAll(n.adaylar)[0].uid == request.auth.uid;
+    }
     match /secimler/{id} {
       allow read: if resource.data.durum in ['acik','kapali'] || isAdmin()
+        || (resource.data.durum == 'taslak' && resource.data.get('adaylik', false) == true)
         || (signedIn() && request.auth.uid in resource.data.get('adayUids', []));
       allow create: if isAdmin() && validSecim() && request.resource.data.durum == 'taslak';
-      allow update: if isAdmin() && validSecim()
+      allow update: if (isAdmin() && validSecim()
         && (resource.data.durum == 'taslak'
             || (request.resource.data.adaylar == resource.data.adaylar
-                && request.resource.data.get('adayUids', []) == resource.data.get('adayUids', [])));
+                && request.resource.data.get('adayUids', []) == resource.data.get('adayUids', []))))
+        || (verified() && (adayOl(id) || adayCekil()));
       allow delete: if isAdmin() && resource.data.durum != 'acik';
 
       match /secmenler/{email} {

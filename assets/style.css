@@ -627,3 +627,18 @@ html.bakim #bakimOv{visibility:visible}
 .mfa-qr img{width:100%;height:100%;image-rendering:pixelated}
 .mfa-key{display:inline-block;word-break:break-all;background:var(--g3);padding:4px 8px;font-size:.85rem}
 .btn-line.armed{background:var(--red);color:#fff;border-color:var(--red)}
+/* seçim: aday başvurusu */
+#abList .el{margin-bottom:28px}
+.el-badge.basvuru{background:#e8f1ff;color:#123a7a}
+.ab-names{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ab-names span{display:inline-flex;align-items:center;gap:8px;background:var(--g1);padding:5px 12px 5px 5px;font-weight:700;font-size:.92rem}
+.ab-names img,.ab-names i{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--navy);color:#fff;font-style:normal;font-size:.7rem;display:grid;place-items:center}
+.ab-form{margin-top:22px;border-top:1px solid var(--g2);padding-top:20px}
+.ab-me{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.ab-me img,.ab-me>span{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:900}
+.ab-me b{display:block}.ab-me small{color:var(--muted)}
+.ab-form>label{display:block;font-weight:700;margin-bottom:6px}.ab-form>label small{font-weight:500;color:var(--muted)}
+.ab-form textarea{width:100%;padding:12px 14px;border:1.5px solid var(--g2);font:inherit;resize:vertical;background:#fff}
+.ab-form textarea:focus{outline:none;border-color:var(--navy)}
+.ab-form .ab-ok{display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600}
+.ab-form .ab-ok input{width:20px;height:20px;accent-color:var(--red);appearance:auto;-webkit-appearance:checkbox;opacity:1;position:static}
