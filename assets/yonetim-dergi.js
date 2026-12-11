@@ -1,5 +1,5 @@
 /* TBS Yönetim — Dergi sekmesi ve İstatistik sekmesi */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110542';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111405';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

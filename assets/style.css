@@ -48,7 +48,7 @@ h2{font-size:clamp(2.2rem,5vw,3.6rem);margin:.6rem 0 1.1rem}
 .site-head{position:absolute;inset:0 0 auto 0;z-index:40}
 .head-in{display:flex;align-items:flex-start;justify-content:space-between;padding-top:28px}
 .logo{display:flex;align-items:center;gap:12px}
-.logo svg{width:54px;height:45px;color:var(--navy)}
+.logo svg{width:48px;height:48px;color:var(--navy)}
 .site-foot .logo svg{color:#fff}
 .logo span{font-weight:900;font-size:.62rem;letter-spacing:.2em;line-height:1.25;text-transform:uppercase}
 .menu{display:flex;gap:32px;margin:14px 0 0 56px;flex:1}
