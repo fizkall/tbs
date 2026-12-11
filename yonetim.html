@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202612111407">
+<link rel="stylesheet" href="assets/style.css?v=202612111411">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -283,6 +283,27 @@ body.drawer-open{overflow:hidden}
 .qr-man{display:flex;gap:8px;margin-top:10px}.qr-man input{flex:1;min-width:0;padding:10px;border:2px solid var(--g2);font:inherit;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 .qr-man button{padding:0 14px;background:var(--navy);color:#fff;font-weight:800;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
 </style>
+<style>
+.ac-wrap{margin-bottom:22px;border-top:6px solid var(--navy)}
+.ac-form{background:var(--g3);padding:16px 18px;margin-bottom:16px}
+.ac-list{display:flex;flex-wrap:wrap;gap:10px}
+.ac-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;background:var(--g3);border:2px solid transparent;text-align:left;min-width:200px}
+.ac-chip.on{border-color:var(--navy);background:#fff}
+.ac-chip b{font-size:.95rem}.ac-chip small{color:var(--muted);font-size:.78rem}
+.ac-dh{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--g2)}
+.ac-dh b{display:block;font-size:1.1rem}.ac-dh small{color:var(--muted)}
+.ac-app{display:grid;grid-template-columns:56px 1fr auto;gap:14px;padding:14px 0;border-bottom:1px solid var(--g2);align-items:start}
+.ac-app img,.ac-app .av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:900}
+.ac-app b{display:block}.ac-app small{color:var(--muted)}
+.ac-app p{margin:6px 0 0;font-size:.92rem;line-height:1.55;white-space:pre-line}
+.ac-app p em{font-style:normal;font-weight:800;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block}
+.ac-app .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ac-app .acts button{padding:7px 12px;font-weight:800;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;border:2px solid var(--g2);background:#fff;white-space:nowrap}
+.ac-app .acts .ok{background:#1d9b55;border-color:#1d9b55;color:#fff}.ac-app .acts .no{color:var(--red-d)}
+.ac-pill{display:inline-block;font-size:.64rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;margin-left:6px;vertical-align:middle}
+.ac-pill.beklemede{background:#fff3d6;color:#8a5a00}.ac-pill.onaylandi{background:#e3f6ec;color:#11703d}.ac-pill.reddedildi{background:#fde9e9;color:var(--red-d)}
+@media(max-width:640px){.ac-app{grid-template-columns:44px 1fr}.ac-app img,.ac-app .av{width:44px;height:44px}.ac-app .acts{grid-column:1/-1;flex-direction:row;justify-content:flex-end}}
+</style>
 </head>
 <body class="adm">
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -443,6 +464,24 @@ body.drawer-open{overflow:hidden}
   <div id="tabSecim" hidden>
    <h1 class="adm-h1">Seçimler<span class="dot">.</span></h1>
    <p class="adm-sub">Seçim oluştur, adayları ekle, oylamayı başlat ve bitir. Oylar gizlidir: sistem kimin oy kullandığını tutar ama kime verdiğini tutmaz, yalnızca toplamları sayar. Sonuçları yayınlayana kadar sadece yöneticiler görür. Adaylar oylama başladıktan sonra değiştirilemez.</p>
+   <div class="ed-form ac-wrap" id="acWrap">
+    <div class="ed-head"><b>Aday başvuruları <span class="hint" style="font-weight:500">· seçim oluşturmadan</span></b><button type="button" class="link" id="acNew">+ Yeni başvuru dönemi</button></div>
+    <p class="hint" style="margin:0 0 14px">Bir başvuru dönemi aç (ör. “2027 Genel Başkanlık Adaylığı”). Üyeler seçim sayfasından profilleriyle başvurur; sen burada onaylar ya da reddedersin. Hazır olunca <b>Onaylananlarla seçim oluştur</b> ile onaylı adaylar yeni seçime aday olarak eklenir.</p>
+    <form id="acForm" class="ac-form" hidden novalidate>
+     <div class="field"><label for="acBaslik">Başvuru döneminin adı *</label><input id="acBaslik" maxlength="140" placeholder="ör. 2027 Genel Başkanlık Adaylığı"></div>
+     <div class="field"><label for="acAciklama">Açıklama / şartlar</label><textarea id="acAciklama" maxlength="2000" rows="3" placeholder="Kimler aday olabilir, son başvuru tarihi, beklentiler…"></textarea></div>
+     <div class="row2"><div class="field"><label for="acKimler">Kimler başvurabilir</label><select id="acKimler"><option value="herkes">Profili olan herkes</option><option value="uye">Yalnızca kabul edilen üyeler</option></select></div>
+      <div class="field"><label>Durum</label><label class="opt-item" style="margin:0"><input type="checkbox" id="acAcik" checked><span>Başvurular açık</span></label></div></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="acSave">Kaydet</button><button type="button" class="link" id="acCancel">Vazgeç</button><button type="button" class="del" id="acDel" hidden>Dönemi sil</button></div>
+    </form>
+    <div class="ac-list" id="acList"><p class="hint">Yükleniyor…</p></div>
+    <div id="acDetail" hidden>
+     <div class="ac-dh"><div><b id="acDTitle"></b><small id="acDSay"></small></div>
+      <div class="sc-btns" style="margin:0"><button type="button" class="adm-btn" id="acToggle">Başvuruları kapat</button><button type="button" class="adm-btn" id="acEdit">Düzenle</button><button type="button" class="adm-btn red" id="acToSecim">Onaylananlarla seçim oluştur</button></div></div>
+     <div class="filters" style="margin-top:12px"><select id="acF" aria-label="Filtre"><option value="">Tüm başvurular</option><option value="beklemede">Beklemede</option><option value="onaylandi">Onaylanan</option><option value="reddedildi">Reddedilen</option></select></div>
+     <div id="acApps"></div>
+    </div>
+   </div>
    <div class="ed-grid news">
     <div>
     <form class="ed-form" id="secForm" novalidate>
@@ -594,8 +633,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202612111407"></script>
-<script src="assets/firebase-config.js?v=202612111407"></script>
+<script src="assets/iller.js?v=202612111411"></script>
+<script src="assets/firebase-config.js?v=202612111411"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202612111407"></script>
+<script type="module" src="assets/yonetim.js?v=202612111411"></script>
 </body></html>

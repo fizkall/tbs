@@ -402,6 +402,45 @@ service cloud.firestore {
 
     // ---- Ek yöneticiler — yalnızca ana yetkililer ekler/çıkarır ----
     // Dergi: sayı bilgisi + PDF (1 MB belge sınırı yüzünden parcalar/000, 001… alt belgelerinde base64 parçalar)
+    // Seçimden bağımsız adaylık başvuruları: yönetim dönem açar, üye başvurur, yönetim onaylar/reddeder
+    function validCagri() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['baslik','aciklama','kimler','acik','olusturan','olusturuldu','guncellendi'])
+        && str(d.baslik, 3, 140) && str(d.aciklama, 0, 2000)
+        && d.kimler in ['herkes','uye'] && d.acik is bool;
+    }
+    function validAdayBasvuru(cid, uid) {
+      let d = request.resource.data;
+      let c = get(/databases/$(database)/documents/adayCagrilari/$(cid)).data;
+      let p = profilDoc();
+      return c.acik == true
+        && d.keys().hasOnly(['uid','ad','kullaniciAdi','eposta','foto','tanitim','neden','durum','olusturuldu'])
+        && d.uid == uid && d.ad == p.ad + ' ' + p.soyad && d.kullaniciAdi == p.kullaniciAdi
+        && d.eposta == request.auth.token.email
+        && d.foto is string && d.foto.size() < 100000
+        && (d.foto.size() == 0 || d.foto.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && str(d.tanitim, 10, 1000) && str(d.neden, 10, 2000)
+        && d.durum == 'beklemede' && d.olusturuldu == request.time
+        && (c.kimler == 'herkes'
+            || (exists(/databases/$(database)/documents/basvurular/$(request.auth.uid))
+                && get(/databases/$(database)/documents/basvurular/$(request.auth.uid)).data.durum == 'kabul'));
+    }
+    match /adayCagrilari/{cid} {
+      allow read: if resource.data.acik == true || isAdmin();
+      allow create, update: if isAdmin() && validCagri();
+      allow delete: if isAdmin();
+      match /basvurular/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow list: if isAdmin();
+        allow create: if verified() && request.auth.uid == uid && validAdayBasvuru(cid, uid);
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum','not','karar','kararVeren'])
+          && request.resource.data.durum in ['beklemede','onaylandi','reddedildi']
+          && str(request.resource.data.get('not', ''), 0, 500);
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid && resource.data.durum == 'beklemede');
+      }
+    }
+
     function validDergi() {
       let d = request.resource.data;
       return d.keys().hasOnly(['sayi','baslik','donem','aciklama','icindekiler','kapak','link','pdfParca','pdfBoyut','yayinda','tarih','ekleyen','olusturuldu','guncellendi'])

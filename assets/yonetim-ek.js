@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111407';
-import { qrDataUrl } from './qr.js?v=202612111407';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111411';
+import { qrDataUrl } from './qr.js?v=202612111411';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -26,8 +26,9 @@ export function initEk(F, toast, authError) {
   initSecim(F, toast, authError);
   initPrf(F, toast, authError);
   initYrm(F, toast, authError);
-  import('./yonetim-dergi.js?v=202612111407').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
-  import('./yonetim-etkinlik.js?v=202612111407').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
+  import('./yonetim-dergi.js?v=202612111411').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
+  import('./yonetim-aday.js?v=202612111411').then(m => m.initAday(F, toast, authError)).catch(() => toast('Aday başvuruları yüklenemedi'));
+  import('./yonetim-etkinlik.js?v=202612111411').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
 }
 
 /* =============== BLOG =============== */
@@ -364,6 +365,11 @@ export function initSecim(F, toast, authError) {
   $('#sNew').addEventListener('click', fresh);
   $('#sSecmen').addEventListener('change', e => { $('#sListeBox').hidden = !edit || e.target.value !== 'liste'; });
 
+  addEventListener('tbs-secim-prefill', e => {
+    fresh(); $('#sBaslik').value = e.detail.baslik || ''; adaylar = e.detail.adaylar.map(a => ({ ...a })); drawAdaylar();
+    $('#sAdaylikCb').checked = false; form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(`${adaylar.length} onaylı aday seçim formuna eklendi. Seçmenleri seçip Kaydet'e bas.`);
+  });
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const baslik = $('#sBaslik').value.trim();
