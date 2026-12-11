@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110023';
-import { qrDataUrl } from './qr.js?v=202612110023';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110526';
+import { qrDataUrl } from './qr.js?v=202612110526';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -26,6 +26,7 @@ export function initEk(F, toast, authError) {
   initSecim(F, toast, authError);
   initPrf(F, toast, authError);
   initYrm(F, toast, authError);
+  import('./yonetim-dergi.js?v=202612110526').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
 }
 
 /* =============== BLOG =============== */
@@ -346,6 +347,7 @@ export function initSecim(F, toast, authError) {
     $('#sKatilim').textContent = `${sayim ? sayim.toplam || 0 : 0} oy · ${kat} katılım`;
     $('#sAc').hidden = d === 'acik'; $('#sAc').textContent = d === 'kapali' ? 'Oylamayı yeniden aç' : 'Oylamayı başlat';
     $('#sKapat').hidden = d !== 'acik';
+    $('#sTutanak').hidden = d === 'taslak';
     $('#sSonuc').hidden = d === 'taslak'; $('#sSonuc').textContent = cur.sonucAcik ? 'Sonuçları gizle' : 'Sonuçları yayınla';
     const oy = (sayim && sayim.oylar) || {}, tot = (sayim && sayim.toplam) || 0;
     $('#sRes').innerHTML = d === 'taslak' ? '<p class="hint">Oylama başlayınca oylar burada canlı görünür.</p>' : cur.adaylar.map(a => ({ a, n: oy[a.id] || 0 })).sort((x, y) => y.n - x.n)
@@ -405,6 +407,60 @@ export function initSecim(F, toast, authError) {
   });
   const setF = async (patch, ok) => { try { await S.updateDoc(S.doc(F.db, 'secimler', cur.id), { ...patch, guncellendi: S.serverTimestamp() }); toast(ok); } catch (err) { toast(authError(err)); } };
   $('#sKapat').addEventListener('click', () => cur && setF({ durum: 'kapali' }, 'Oylama bitti'));
+  /* Yazdırılabilir seçim tutanağı */
+  $('#sTutanak').addEventListener('click', async () => {
+    if (!cur) return;
+    const w = window.open('', '_blank'); if (!w) return toast('Açılır pencere engellendi. Tarayıcıda bu siteye izin ver.');
+    w.document.write('<p style="font:16px system-ui;padding:40px">Tutanak hazırlanıyor…</p>');
+    const s = cur, oy = (sayim && sayim.oylar) || {}, tot = (sayim && sayim.toplam) || 0;
+    let secmen = null;
+    try {
+      if (s.secmen === 'liste') secmen = (await S.getDocs(S.collection(F.db, 'secimler', s.id, 'secmenler'))).size;
+      else if (s.secmen === 'uye') secmen = (await S.getDocs(S.query(S.collection(F.db, 'basvurular'), S.where('durum', '==', 'kabul')))).size;
+      else secmen = (await S.getDocs(S.collection(F.db, 'profiller'))).size;
+    } catch (e) { secmen = null; }
+    const rows = s.adaylar.map(a => ({ a, n: oy[a.id] || 0 })).sort((x, y) => y.n - x.n);
+    const top = rows.length ? rows[0].n : 0, winners = rows.filter(r => r.n === top && top > 0);
+    const now = new Date(), dt = d => d ? d.toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    const TIP = { herkes: 'Sitede profili olan tüm doğrulanmış hesaplar', uye: 'Üyelik başvurusu kabul edilmiş üyeler', liste: 'Yönetimin belirlediği seçmen listesi' };
+    const payload = JSON.stringify({ id: s.id, baslik: s.baslik, oylar: rows.map(r => [r.a.ad, r.n]), toplam: tot, katilim: kat, secmen, zaman: now.toISOString() });
+    let ozet = '';
+    try { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)); ozet = [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-'); } catch (e) {}
+    const no = 'TBS-SEC-' + now.getFullYear() + '-' + s.id.slice(0, 6).toUpperCase();
+    const sonuc = s.durum === 'acik' ? 'Oylama henüz sürüyor; bu belge ara sonuç tutanağıdır.' : !tot ? 'Hiç oy kullanılmamıştır.'
+      : winners.length > 1 ? `Adaylar ${winners.map(r => esc(r.a.ad)).join(' ve ')} eşit oy (${top}) almıştır; seçim sonucu eşitlik nedeniyle kesinleşmemiştir.`
+      : `En çok oyu (${top} oy, %${Math.round(top / tot * 100)}) alan <b>${esc(winners[0].a.ad)}</b> seçimi kazanmıştır.`;
+    w.document.open(); w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Seçim Tutanağı — ${esc(s.baslik)}</title><style>
+      @page{size:A4;margin:18mm 16mm}*{box-sizing:border-box}body{font:11pt/1.5 'Segoe UI',Arial,sans-serif;color:#121726;margin:0;padding:28px;max-width:800px;margin:auto}
+      .top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #121726;padding-bottom:12px}
+      .top b{font-size:13pt;letter-spacing:.08em}.top small{display:block;color:#555}.no{text-align:right;font-size:9pt;color:#555}
+      h1{font-size:20pt;margin:22px 0 4px;letter-spacing:.02em}h1 span{color:#d42a2a}.sub{color:#555;margin:0 0 18px}
+      table{width:100%;border-collapse:collapse;margin:10px 0 18px}th,td{border:1px solid #c9ccd4;padding:7px 10px;text-align:left}th{background:#f0f1f4;font-size:9pt;text-transform:uppercase;letter-spacing:.06em}
+      td.n{text-align:right;font-variant-numeric:tabular-nums}tr.win td{font-weight:700;background:#fdf1f1}
+      .info td:first-child{width:38%;color:#444;background:#fafafa}h2{font-size:11pt;text-transform:uppercase;letter-spacing:.1em;margin:22px 0 4px}
+      .res{border-left:5px solid #d42a2a;background:#fafafa;padding:12px 16px;margin:6px 0 10px}
+      .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:46px}.sig div{border-top:1px solid #121726;padding-top:6px;text-align:center;font-size:9.5pt}
+      .foot{margin-top:34px;font-size:8.5pt;color:#666;border-top:1px solid #c9ccd4;padding-top:8px}.pbtn{position:fixed;top:14px;right:14px;padding:10px 16px;background:#d42a2a;color:#fff;border:0;font-weight:700;cursor:pointer}
+      @media print{.pbtn{display:none}body{padding:0}}</style></head><body>
+      <button class="pbtn" onclick="print()">Yazdır / PDF kaydet</button>
+      <div class="top"><div><b>TÜRK BİLİM SEVDALILARI</b><small>türkbis.online · Seçim Kurulu</small></div><div class="no">Tutanak no: ${no}<br>Düzenlenme: ${dt(now)}</div></div>
+      <h1>SEÇİM SONUÇ TUTANAĞI<span>.</span></h1><p class="sub">${esc(s.baslik)}</p>
+      <table class="info"><tr><td>Seçimin adı</td><td>${esc(s.baslik)}</td></tr>${s.aciklama ? `<tr><td>Açıklama</td><td>${esc(s.aciklama)}</td></tr>` : ''}
+      <tr><td>Seçmen kitlesi</td><td>${TIP[s.secmen] || esc(s.secmen)}</td></tr><tr><td>Oylama yöntemi</td><td>Çevrim içi, gizli oy (kimin kime oy verdiği kaydedilmez), her hesaba bir oy</td></tr>
+      <tr><td>Seçimin oluşturulması</td><td>${dt(s.olusturuldu?.toDate?.())}</td></tr><tr><td>Son oy zamanı (planlanan)</td><td>${dt(s.bitis?.toDate?.())}</td></tr>
+      <tr><td>Durum</td><td>${s.durum === 'acik' ? 'Oylama sürüyor (ara sonuç)' : 'Oylama tamamlandı'}</td></tr>
+      <tr><td>Kayıtlı seçmen sayısı</td><td>${secmen ?? '—'}</td></tr><tr><td>Oy kullanan</td><td>${kat}</td></tr>
+      <tr><td>Katılım oranı</td><td>${secmen ? '%' + (kat / secmen * 100).toFixed(1) : '—'}</td></tr><tr><td>Geçerli oy toplamı</td><td>${tot}</td></tr></table>
+      <h2>Adayların aldığı oylar</h2><table><thead><tr><th>Sıra</th><th>Aday</th><th>Oy</th><th>Oran</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr class="${winners.includes(r) && s.durum !== 'acik' ? 'win' : ''}"><td>${i + 1}</td><td>${esc(r.a.ad)}${r.a.kullaniciAdi ? ` <small>(@${esc(r.a.kullaniciAdi)})</small>` : ''}</td><td class="n">${r.n}</td><td class="n">%${tot ? (r.n / tot * 100).toFixed(1) : '0.0'}</td></tr>`).join('')}
+      <tr><td></td><td><b>Toplam</b></td><td class="n"><b>${tot}</b></td><td class="n">%${tot ? '100.0' : '0.0'}</td></tr></tbody></table>
+      <h2>Sonuç</h2><div class="res">${sonuc}</div>
+      <p>İşbu tutanak, TBS çevrim içi seçim sisteminin kayıtlarından ${dt(now)} itibarıyla düzenlenmiştir.</p>
+      <div class="sig"><div>Seçim Kurulu Başkanı<br><br>Ad Soyad / İmza</div><div>Seçim Kurulu Üyesi<br><br>Ad Soyad / İmza</div><div>Seçim Kurulu Üyesi<br><br>Ad Soyad / İmza</div></div>
+      <div class="foot">Belgeyi düzenleyen: ${esc(me())} · Seçim kimliği: ${esc(s.id)}${ozet ? ` · Belge özeti (SHA-256): ${ozet}` : ''}<br>Oylar gizlidir; sistem yalnızca kimin oy kullandığını ve adayların toplam oylarını tutar.</div>
+      </body></html>`);
+    w.document.close();
+  });
   $('#sAdaylik').addEventListener('click', () => cur && cur.durum === 'taslak' && setF({ adaylik: !cur.adaylik }, cur.adaylik ? 'Aday başvurusu kapandı' : 'Aday başvurusu açıldı: üyeler seçim sayfasından aday olabilir'));
   $('#sSonuc').addEventListener('click', () => cur && setF({ sonucAcik: !cur.sonucAcik }, cur.sonucAcik ? 'Sonuçlar gizlendi' : 'Sonuçlar yayınlandı'));
 
