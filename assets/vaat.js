@@ -1,7 +1,7 @@
 /* TBS — Aday tanıtımı ve vaatleri
    secimler/{id}/vaatler/{uid} → { uid, tanitim, vaatler:[{baslik, aciklama}], calismaLink, calismaPdf, guncellendi }
    Okuma: seçim yayındayken herkes · Yazma: yalnızca adayın kendisi (seçim bitene kadar) ve yöneticiler */
-import { authError } from './fb.js?v=202612111405';
+import { authError } from './fb.js?v=202612111407';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';

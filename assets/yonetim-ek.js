@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111405';
-import { qrDataUrl } from './qr.js?v=202612111405';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111407';
+import { qrDataUrl } from './qr.js?v=202612111407';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -26,8 +26,8 @@ export function initEk(F, toast, authError) {
   initSecim(F, toast, authError);
   initPrf(F, toast, authError);
   initYrm(F, toast, authError);
-  import('./yonetim-dergi.js?v=202612111405').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
-  import('./yonetim-etkinlik.js?v=202612111405').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
+  import('./yonetim-dergi.js?v=202612111407').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
+  import('./yonetim-etkinlik.js?v=202612111407').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
 }
 
 /* =============== BLOG =============== */
@@ -318,13 +318,14 @@ export function initSecim(F, toast, authError) {
 
   function stopLive() { sayimUnsub && sayimUnsub(); katUnsub && katUnsub(); sayimUnsub = katUnsub = null; sayim = null; kat = 0; }
   function fresh() {
-    stopLive(); edit = null; cur = null; form.reset(); adaylar = [{ id: 'a0', ad: '', aciklama: '', foto: '' }, { id: 'a1', ad: '', aciklama: '', foto: '' }];
+    stopLive(); edit = null; cur = null; form.reset(); adaylar = []; $('#sAdaylikCb').checked = true; $('#sAdaylikCb').disabled = false;
     $('#secFormTitle').textContent = 'Yeni seçim'; $('#sDel').hidden = true; $('#sCtrl').hidden = true; $('#sListeBox').hidden = true;
     drawAdaylar(); renderList();
   }
   function fill(s) {
     const same = edit === s.id; edit = s.id; cur = s;
     $('#sBaslik').value = s.baslik || ''; $('#sAciklama').value = s.aciklama || ''; $('#sSecmen').value = s.secmen || 'liste'; $('#sBitis').value = toInputDT(s.bitis);
+    $('#sAdaylikCb').checked = !!s.adaylik; $('#sAdaylikCb').disabled = (s.durum || 'taslak') !== 'taslak';
     adaylar = (s.adaylar || []).map(a => ({ ...a })); drawAdaylar();
     $('#secFormTitle').textContent = 'Seçimi düzenle'; $('#sDel').hidden = false; $('#sCtrl').hidden = false;
     $('#sListeBox').hidden = s.secmen !== 'liste';
@@ -344,7 +345,7 @@ export function initSecim(F, toast, authError) {
     if (!cur) return;
     const d = cur.durum;
     $('#sDurum').textContent = SDUR[d] + (d === 'taslak' && cur.adaylik ? ' · aday başvurusu açık' : ''); $('#sDurum').className = 'el-badge ' + d;
-    $('#sAdaylik').hidden = d !== 'taslak'; $('#sAdaylik').textContent = cur.adaylik ? 'Aday başvurusunu kapat' : 'Aday başvurusunu aç';
+    $('#sAdaylik').hidden = d !== 'taslak'; if (document.activeElement !== $('#sAdaylikCb')) { $('#sAdaylikCb').checked = !!cur.adaylik; $('#sAdaylikCb').disabled = d !== 'taslak'; } $('#sAdaylik').textContent = cur.adaylik ? 'Aday başvurusunu kapat' : 'Aday başvurusunu aç';
     $('#sKatilim').textContent = `${sayim ? sayim.toplam || 0 : 0} oy · ${kat} katılım`;
     $('#sAc').hidden = d === 'acik'; $('#sAc').textContent = d === 'kapali' ? 'Oylamayı yeniden aç' : 'Oylamayı başlat';
     $('#sKapat').hidden = d !== 'acik';
@@ -366,7 +367,7 @@ export function initSecim(F, toast, authError) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const baslik = $('#sBaslik').value.trim();
-    const ad = adaylar.map(a => ({ id: a.id, ad: a.ad.trim(), aciklama: (a.aciklama || '').trim(), foto: safeImg(a.foto), kullaniciAdi: (a.kullaniciAdi || '').trim(), uid: a.uid || '' }));
+    const ad = adaylar.filter(a => (a.ad || '').trim() || (a.kullaniciAdi || '').trim() || a.foto).map(a => ({ id: a.id, ad: a.ad.trim(), aciklama: (a.aciklama || '').trim(), foto: safeImg(a.foto), kullaniciAdi: (a.kullaniciAdi || '').trim(), uid: a.uid || '' }));
     if (baslik.length < 3) return toast('Seçimin adını yaz.');
     if (ad.some(a => a.ad.length < 2)) return toast('Her adayın adını yaz.');
     if (!locked()) {
@@ -382,7 +383,7 @@ export function initSecim(F, toast, authError) {
     }
     const bv = $('#sBitis').value;
     const data = { baslik, aciklama: $('#sAciklama').value.trim(), secmen: $('#sSecmen').value, bitis: bv ? S.Timestamp.fromDate(new Date(bv)) : null, guncellendi: S.serverTimestamp() };
-    if (!locked()) { data.adaylar = ad; data.adayUids = ad.map(a => a.uid).filter(Boolean); }
+    if (!locked()) { data.adaylar = ad; data.adayUids = ad.map(a => a.uid).filter(Boolean); data.adaylik = $('#sAdaylikCb').checked; }
     const btn = $('#sSave'); btn.disabled = true;
     try {
       if (edit) await S.updateDoc(S.doc(F.db, 'secimler', edit), data);

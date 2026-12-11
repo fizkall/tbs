@@ -3,9 +3,9 @@
    etkinlikler/{id}/sayac/kayit      → { n } kayıtlı kişi sayısı (kontenjan kurallarla korunur)
    etkinlikler/{id}/kayitlar/{uid}   → { durum: kayitli|yedek, bilet, katildi, sertifikaKod … } yalnızca kişinin kendisi ve yöneticiler
    etkinlikler/{id}/gizli/baglanti   → { link } webinar linki, yalnızca kayıtlılar okuyabilir */
-import { authError } from './fb.js?v=202612111405';
-import { startAuth, isVerified } from './auth-ui.js?v=202612111405';
-import { qrDataUrl } from './qr.js?v=202612111405';
+import { authError } from './fb.js?v=202612111407';
+import { startAuth, isVerified } from './auth-ui.js?v=202612111407';
+import { qrDataUrl } from './qr.js?v=202612111407';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
