@@ -1,5 +1,5 @@
 /* TBS — Sertifika doğrulama (herkese açık): sertifikalar/{KOD} belgesini okur */
-import { fb, ready } from './fb.js?v=202612111411';
+import { fb, ready } from './fb.js?v=202612111740';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

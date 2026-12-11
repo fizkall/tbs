@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem("tbs-bakim")==="1")document.documentElement.classList.add("bakim")}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=202612111411">
+<link rel="stylesheet" href="assets/style.css?v=202612111740">
 <style>
 .ap-card .step{padding:0}
 .auth-area{padding:60px 0 20px}
@@ -174,6 +174,17 @@ fieldset.field{border:0;padding:0;min-width:0}
 .ac-st{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;margin-top:4px}
 .ac-st.beklemede{background:#fff3d6;color:#8a5a00}.ac-st.onaylandi{background:#e3f6ec;color:#11703d}.ac-st.reddedildi{background:#fde9e9;color:var(--red-d)}
 .ab-form .ab-t2{margin-top:12px}
+.ac-sec{border:0;padding:0;margin:26px 0 0}
+.ac-sec legend{display:flex;align-items:center;gap:10px;font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:14px;padding:0}
+.ac-sec legend span{display:grid;place-items:center;width:28px;height:28px;background:var(--navy);color:#fff;font-size:.8rem;letter-spacing:0}
+.ac-f{position:relative;margin-bottom:16px}
+.ac-f>label{display:block;font-weight:700;margin-bottom:6px}.ac-f>label small{font-weight:500;color:var(--muted)}
+.ac-f input,.ac-f select{width:100%;padding:12px 14px;border:1.5px solid var(--g2);font:inherit;background:#fff}
+.ac-f textarea{width:100%;padding:12px 14px;border:1.5px solid var(--g2);font:inherit;resize:vertical;background:#fff}
+.ac-f input:focus,.ac-f select:focus,.ac-f textarea:focus{outline:none;border-color:var(--navy)}
+.ac-cnt{position:absolute;right:8px;bottom:8px;font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.9);padding:1px 4px}
+.ac-sec .ab-ok{align-items:flex-start;line-height:1.45}.ac-sec .ab-ok input{margin-top:2px;flex:none}
+.ac-sec .ab-ok a{text-decoration:underline}
 </style>
 <style>
 .cand-w{display:flex;flex-direction:column}
@@ -299,7 +310,7 @@ fieldset.field{border:0;padding:0;min-width:0}
  </section>
 </main>
 <div id="voteModal" hidden role="dialog" aria-modal="true" aria-labelledby="vmT"><div class="vm"><h3 id="vmT">Oyunu onayla</h3><p id="vmText"></p><div class="row"><button type="button" class="btn-slant" id="vmOk"><span class="spinner" aria-hidden="true"></span><span class="lbl">Oyumu gönder</span></button><button type="button" class="link" id="vmNo">Vazgeç</button></div><p class="auth-msg" id="vmMsg" role="alert" style="margin:14px 0 0"></p></div></div>
-<script type="module" src="assets/secim.js?v=202612111411"></script>
+<script type="module" src="assets/secim.js?v=202612111740"></script>
 <footer class="site-foot">
  <div class="wrap">
   <div class="foot-grid">
@@ -329,8 +340,8 @@ fieldset.field{border:0;padding:0;min-width:0}
  <p>Siteyi geliştirmek için Google Analytics ile ziyaret istatistikleri tutmak istiyoruz. Onay verirsen analiz çerezleri yüklenir; detaylar <a href="gizlilik#cerezler">Gizlilik Politikası</a>'nda.</p>
  <div class="ck-btns"><button class="ck-no">Reddet</button><button class="ck-yes">Kabul Et</button></div>
 </div>
-<script src="assets/firebase-config.js?v=202612111411"></script>
-<script src="assets/main.js?v=202612111411" defer></script>
-<script type="module" src="assets/bakim.js?v=202612111411"></script>
+<script src="assets/firebase-config.js?v=202612111740"></script>
+<script src="assets/main.js?v=202612111740" defer></script>
+<script type="module" src="assets/bakim.js?v=202612111740"></script>
 </body>
 </html>

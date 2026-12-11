@@ -1,7 +1,7 @@
 /* TBS — Dergi (herkese açık): sayı arşivi, sayı ayrıntısı (/dergi#id), sitede okuma ve PDF indirme
    dergiler/{id}                → { sayi, baslik, donem, aciklama, kapak, icindekiler[], link, pdfParca, pdfBoyut, yayinda, tarih }
    dergiler/{id}/parcalar/{nnn} → { v: base64 parça }  (PDF, Firestore'un 1 MB belge sınırı yüzünden parçalı saklanır) */
-import { fb, ready } from './fb.js?v=202612111411';
+import { fb, ready } from './fb.js?v=202612111740';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

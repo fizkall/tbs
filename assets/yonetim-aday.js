@@ -1,7 +1,7 @@
 /* TBS Yönetim — seçimden bağımsız aday başvuru dönemleri: aç/kapat, başvuruları onayla/reddet, onaylılarla seçim oluştur
    adayCagrilari/{cid}               → { baslik, aciklama, kimler: herkes|uye, acik, olusturan, olusturuldu, guncellendi }
    adayCagrilari/{cid}/basvurular/{uid} → { uid, ad, kullaniciAdi, eposta, foto, tanitim, neden, durum: beklemede|onaylandi|reddedildi, not, olusturuldu } */
-import { armDelete } from './yonetim-icerik.js?v=202612111411';
+import { armDelete } from './yonetim-icerik.js?v=202612111740';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,6 +9,8 @@ const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base
 const initials = s => String(s || '?').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toLocaleUpperCase('tr');
 const fD = ts => ts && ts.toDate ? ts.toDate().toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const DUR = { beklemede: 'Beklemede', onaylandi: 'Onaylandı', reddedildi: 'Reddedildi' };
+const SURE = { '5': '5 saatten az', '5-10': '5–10 saat', '10-20': '10–20 saat', '20+': '20+ saat' };
+const ALAN = [['tanitim', 'Tanıtım'], ['deneyim', 'Deneyim'], ['liderlik', 'Yönetim / liderlik'], ['neden', 'Neden aday'], ['hedefler', 'Hedefler ve projeler'], ['ekip', 'Ekip planı']];
 
 export function initAday(F, toast, authError) {
   const S = F.F, me = () => (F.auth.currentUser && F.auth.currentUser.email || '').toLowerCase();
@@ -72,7 +74,8 @@ export function initAday(F, toast, authError) {
     $('#acApps').innerHTML = rows.length ? rows.map(a => `<div class="ac-app" data-id="${esc(a.id)}">
       ${safeImg(a.foto) ? `<img src="${safeImg(a.foto)}" alt="">` : `<span class="av">${esc(initials(a.ad))}</span>`}
       <div><b>${esc(a.ad)}<span class="ac-pill ${a.durum}">${DUR[a.durum] || ''}</span></b><small>@${esc(a.kullaniciAdi)} · ${esc(a.eposta)} · ${esc(fD(a.olusturuldu))}</small>
-       ${a.tanitim ? `<p><em>Tanıtım</em>${esc(a.tanitim)}</p>` : ''}${a.neden ? `<p><em>Neden aday</em>${esc(a.neden)}</p>` : ''}${a.not ? `<p><em>Yönetim notu</em>${esc(a.not)}</p>` : ''}</div>
+       <div class="ac-meta">${[a.sehir, a.egitim, a.telefon, a.sure ? 'Haftada ' + (SURE[a.sure] || a.sure) : ''].filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('')}${/^https:\/\//.test(a.link || '') ? `<a href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Özgeçmiş/portfolyo ↗</a>` : ''}</div>
+       ${ALAN.filter(([k]) => a[k]).map(([k, l]) => `<p><em>${l}</em>${esc(a[k])}</p>`).join('')}${a.not ? `<p><em>Yönetim notu</em>${esc(a.not)}</p>` : ''}</div>
       <div class="acts">${a.durum !== 'onaylandi' ? '<button type="button" class="ok js-ok">Onayla</button>' : ''}${a.durum !== 'reddedildi' ? '<button type="button" class="no js-no">Reddet</button>' : ''}${a.durum !== 'beklemede' ? '<button type="button" class="js-bek">Beklemeye al</button>' : ''}<button type="button" class="del js-sil">Sil</button></div></div>`).join('')
       : `<p class="hint" style="padding:14px 0">${apps.length ? 'Bu filtrede başvuru yok.' : 'Henüz başvuru yok. Başvurular açıksa üyeler seçim sayfasından başvurabilir.'}</p>`;
     $('#acApps').querySelectorAll('.js-sil').forEach(b => armDelete(b, async () => { try { await S.deleteDoc(S.doc(F.db, 'adayCagrilari', sel.id, 'basvurular', b.closest('.ac-app').dataset.id)); } catch (err) { toast(authError(err)); } }));

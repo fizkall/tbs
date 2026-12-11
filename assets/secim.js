@@ -3,8 +3,8 @@
    secimler/{id}/katilim/{uid}  → bu hesap oy kullandı mı (içinde aday YOK)
    secimler/{id}/sayim/toplam   → { toplam, oylar: { a0: n, a1: n, … } }
    Oy = tek batch: katilim oluştur + sayımda bir adayı 1 artır (kurallar ikisini birlikte zorunlu kılar) */
-import { authError } from './fb.js?v=202612111411';
-import { startAuth, isVerified } from './auth-ui.js?v=202612111411';
+import { authError } from './fb.js?v=202612111740';
+import { startAuth, isVerified } from './auth-ui.js?v=202612111740';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +31,7 @@ function adayPanel(u) {
     if (box.dataset.key === key) return; // düzenleme sürerken paneli boşuna yenileme
     box.dataset.key = key;
     box.innerHTML = list.map(x => `<section class="ap" id="ap-${esc(x.id)}"></section>`).join('');
-    const m = list.length ? await import('./vaat.js?v=202612111411') : null;
+    const m = list.length ? await import('./vaat.js?v=202612111740') : null;
     for (const x of list) m.mountEditor(F, u, x, box.querySelector('#ap-' + CSS.escape(x.id)));
   }, () => {});
 }
@@ -110,7 +110,7 @@ function render() {
 
 $('#elList').addEventListener('click', e => {
   const more = e.target.closest('.cand-more');
-  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612111411').then(m => m.showVaat(F, more.dataset.el, a)); return; }
+  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612111740').then(m => m.showVaat(F, more.dataset.el, a)); return; }
   const c = e.target.closest('.cand'); if (c && !c.disabled) { state[c.dataset.el].sel = c.dataset.c; render(); return; }
   const v = e.target.closest('.js-vote'); if (v) openConfirm(v.dataset.el);
 });
@@ -118,6 +118,43 @@ $('#elList').addEventListener('click', e => {
 /* ---------------- adaylık başvurusu (seçimden bağımsız, yönetim onaylar) ---------------- */
 const ACD = { beklemede: 'Beklemede', onaylandi: 'Onaylandı', reddedildi: 'Reddedildi' };
 const acDraft = {};
+/* adaylık başvuru formu alanları: [anahtar, etiket, tür, min, maks, ipucu] */
+const AC_SEC = [
+  ['Kişisel bilgiler', [
+    ['sehir', 'Yaşadığın il', 'input', 2, 60, 'ör. İstanbul'],
+    ['egitim', 'Okul, bölüm ve sınıf', 'input', 2, 200, 'ör. Ankara Fen Lisesi, 11. sınıf · ODTÜ Fizik, 2. sınıf'],
+    ['telefon', 'Telefon', 'tel', 0, 20, 'İsteğe bağlı · 05xx xxx xx xx']]],
+  ['Seni tanıyalım', [
+    ['tanitim', 'Kendini tanıt', 'text', 10, 1000, 'Kimsin, hangi bilim alanlarıyla ilgileniyorsun, seni sen yapan neler?'],
+    ['deneyim', "TBS'de ve başka topluluklarda neler yaptın?", 'text', 10, 1500, 'Katıldığın/düzenlediğin etkinlikler, projeler, gönüllü çalışmalar, yarışmalar…'],
+    ['liderlik', 'Yönetim ya da liderlik deneyimin', 'text', 0, 1500, 'İsteğe bağlı · Kulüp başkanlığı, takım kaptanlığı, organizasyon ekibi…']]],
+  ['Adaylığın', [
+    ['neden', 'Neden aday olmak istiyorsun?', 'text', 10, 2000, 'Seni bu göreve iten ne? TBS için neyi değiştirmek istiyorsun?'],
+    ['hedefler', 'Hedeflerin ve projelerin', 'text', 10, 2000, 'Madde madde yazabilirsin: ilk 3 ayda ne yapacaksın, bir yılın sonunda TBS nerede olacak?'],
+    ['ekip', 'Ekip planın', 'text', 0, 1000, 'İsteğe bağlı · Hangi görevlere kimlerle çalışmak istersin?'],
+    ['sure', "Haftada TBS'ye ne kadar zaman ayırabilirsin?", 'select', 1, 10, ''],
+    ['link', 'Özgeçmiş, portfolyo ya da LinkedIn bağlantısı', 'url', 0, 300, 'İsteğe bağlı · https://…']]]
+];
+const AC_SURE = { '5': '5 saatten az', '5-10': '5–10 saat', '10-20': '10–20 saat', '20+': '20 saatten fazla' };
+const AC_ALL = AC_SEC.flatMap(x => x[1]);
+function acForm(c) {
+  const d = acDraft[c.id] || {}, id = k => `ac-${esc(c.id)}-${k}`;
+  const field = ([k, label, type, min, max, ph]) => {
+    const req = min > 0 ? ' required' : '', lab = `<label for="${id(k)}">${esc(label)}${min > 0 ? ' *' : ''}${type === 'text' ? ` <small>(en fazla ${max} karakter)</small>` : ''}</label>`;
+    if (type === 'text') return `<div class="ac-f">${lab}<textarea id="${id(k)}" data-k="${k}" maxlength="${max}" rows="${max > 1200 ? 5 : 4}"${req} placeholder="${esc(ph)}">${esc(d[k] || '')}</textarea><span class="ac-cnt" data-cnt="${k}">${(d[k] || '').length}/${max}</span></div>`;
+    if (type === 'select') return `<div class="ac-f">${lab}<select id="${id(k)}" data-k="${k}"${req}><option value="">Seç…</option>${Object.entries(AC_SURE).map(([v, t]) => `<option value="${v}"${d[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`;
+    return `<div class="ac-f">${lab}<input id="${id(k)}" data-k="${k}" type="${type === 'tel' ? 'tel' : type === 'url' ? 'url' : 'text'}" maxlength="${max}"${req} placeholder="${esc(ph)}" value="${esc(d[k] || '')}"${type === 'tel' ? ' inputmode="tel" autocomplete="tel"' : ''}></div>`;
+  };
+  return `<form class="ab-form ac-form" data-c="${esc(c.id)}" novalidate>
+    <div class="ab-me">${safeImg(profil.foto) ? `<img src="${safeImg(profil.foto)}" alt="">` : `<span>${esc(initials(profil.ad + ' ' + profil.soyad))}</span>`}<div><b>${esc(profil.ad)} ${esc(profil.soyad)}</b><small>@${esc(profil.kullaniciAdi)} · ${esc(user.email)} · ad, fotoğraf ve e-posta hesabından alınır</small></div></div>
+    ${AC_SEC.map(([h, fs], i) => `<fieldset class="ac-sec"><legend><span>${i + 1}</span>${esc(h)}</legend>${fs.map(field).join('')}</fieldset>`).join('')}
+    <fieldset class="ac-sec"><legend><span>4</span>Onay</legend>
+      <label class="ab-ok"><input type="checkbox" data-ok="1"><span>Verdiğim bilgilerin doğru olduğunu beyan ederim.</span></label>
+      <label class="ab-ok"><input type="checkbox" data-ok="2"><span>TBS'nin amaçlarını, tüzüğünü ve etik ilkelerini benimsiyorum; seçilirsem görevimi bu ilkelere uygun yürüteceğim.</span></label>
+      <label class="ab-ok"><input type="checkbox" data-ok="3"><span>Başvuru bilgilerimin adaylık değerlendirmesi için yönetim tarafından işlenmesini kabul ediyorum (<a href="kvkk" target="_blank">KVKK</a>).</span></label>
+    </fieldset>
+    <div class="vote-bar" style="margin-top:18px"><button type="submit" class="btn-slant">Başvurumu gönder</button><span class="note auth-msg" role="status"></span></div></form>`;
+}
 async function loadMyApps() {
   for (const k in myApp) delete myApp[k];
   if (!user || !verified() || !F) { renderCagri(); return; }
@@ -139,14 +176,7 @@ function cagriHtml(c) {
   }
   else if (profil === null) foot = `<div class="el-msg no">Başvurmak için önce TBS profilini oluşturman gerekiyor; adın ve fotoğrafın profilinden alınır. <a href="hesap?geri=secim">Profilini oluştur →</a></div>`;
   else if (c.kimler === 'uye' && uyeOk === false) foot = `<div class="el-msg no">Bu adaylığa yalnızca üyeliği kabul edilmiş TBS üyeleri başvurabilir.</div>`;
-  else { const d = acDraft[c.id] || {}; foot = `<form class="ab-form ac-form" data-c="${esc(c.id)}">
-      <div class="ab-me">${safeImg(profil.foto) ? `<img src="${safeImg(profil.foto)}" alt="">` : `<span>${esc(initials(profil.ad + ' ' + profil.soyad))}</span>`}<div><b>${esc(profil.ad)} ${esc(profil.soyad)}</b><small>@${esc(profil.kullaniciAdi)} · ad ve fotoğraf profilinden alınır</small></div></div>
-      <label for="acT-${esc(c.id)}">Kendini tanıt <small>(en fazla 1000 karakter)</small></label>
-      <textarea id="acT-${esc(c.id)}" class="ab-t" data-k="t" maxlength="1000" rows="4" required placeholder="Kimsin, TBS'de neler yaptın, hangi alanlarla ilgileniyorsun?">${esc(d.t || '')}</textarea>
-      <label for="acN-${esc(c.id)}" class="ab-t2">Neden aday olmak istiyorsun? <small>(en fazla 2000 karakter)</small></label>
-      <textarea id="acN-${esc(c.id)}" class="ab-t" data-k="n" maxlength="2000" rows="5" required placeholder="Hedeflerin, topluluk için planların…">${esc(d.n || '')}</textarea>
-      <label class="ab-ok"><input type="checkbox" required> Bilgilerimin doğru olduğunu ve aday olmak istediğimi onaylıyorum.</label>
-      <div class="vote-bar" style="margin-top:14px"><button type="submit" class="btn-slant">Başvur</button><span class="note auth-msg" role="status"></span></div></form>`; }
+  else foot = acForm(c);
   return `<article class="el ab" id="ac-${esc(c.id)}">
     <div class="el-head"><span class="eyebrow">Adaylık başvurusu</span><span class="el-badge basvuru">Başvuru açık</span></div>
     <h2>${esc(c.baslik)}<span class="dot">.</span></h2>
@@ -157,18 +187,33 @@ function cagriHtml(c) {
 function renderCagri() {
   let box = $('#acPub');
   if (!box) { box = document.createElement('div'); box.id = 'acPub'; box.className = 'wrap'; $('#elList').before(box); }
-  if (box.contains(document.activeElement) && document.activeElement.matches('textarea, input')) return;
+  if (box.contains(document.activeElement) && document.activeElement.matches('textarea, input, select')) return;
+  if (box.querySelector('.ac-form') && cagri.every(c => myApp[c.id] === null && box.querySelector(`.ac-form[data-c="${CSS.escape(c.id)}"]`))) return; // form açıkken yeniden çizip onay kutularını sıfırlama
   box.innerHTML = cagri.map(cagriHtml).join('');
 }
-$('#elList').parentNode.addEventListener('input', e => { const t = e.target.closest('.ac-form .ab-t'); if (t) { const c = t.closest('.ac-form').dataset.c; (acDraft[c] = acDraft[c] || {})[t.dataset.k] = t.value; } });
+$('#elList').parentNode.addEventListener('input', e => {
+  const t = e.target.closest('.ac-form [data-k]'); if (!t) return;
+  const c = t.closest('.ac-form').dataset.c; (acDraft[c] = acDraft[c] || {})[t.dataset.k] = t.value;
+  const cnt = t.parentNode.querySelector(`[data-cnt="${t.dataset.k}"]`); if (cnt) cnt.textContent = `${t.value.length}/${t.maxLength}`;
+});
 $('#elList').parentNode.addEventListener('submit', async e => {
   const f = e.target.closest('.ac-form'); if (!f) return; e.preventDefault(); e.stopImmediatePropagation();
   const cid = f.dataset.c, d = acDraft[cid] || {}, btn = f.querySelector('[type=submit]'), m = f.querySelector('.auth-msg'), S = F.F;
-  if ((d.t || '').trim().length < 10) return msg(m, 'Kendini tanıtan en az birkaç cümle yaz.');
-  if ((d.n || '').trim().length < 10) return msg(m, 'Neden aday olmak istediğini yaz.');
+  const v = k => String(d[k] || '').trim();
+  for (const [k, label, type, min, max] of AC_ALL) {
+    const x = v(k), el = f.querySelector(`[data-k="${k}"]`);
+    let bad = '';
+    if (min > 0 && !x) bad = `“${label}” alanını doldur.`;
+    else if (type === 'text' && min > 0 && x.length < min) bad = `“${label}” için biraz daha yaz.`;
+    else if (type === 'tel' && x && !/^\+?[0-9 ()-]{10,20}$/.test(x)) bad = 'Telefon numarasını kontrol et.';
+    else if (type === 'url' && x && !/^https:\/\/[^\s"<>]+$/.test(x)) bad = 'Bağlantı https:// ile başlamalı.';
+    if (bad) { el && el.focus(); el && el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return msg(m, bad); }
+  }
+  if ([...f.querySelectorAll('[data-ok]')].some(x => !x.checked)) return msg(m, 'Göndermek için onay kutularının üçünü de işaretle.');
   btn.disabled = true; btn.classList.add('loading'); msg(m, '');
   try {
-    const data = { uid: user.uid, ad: `${profil.ad} ${profil.soyad}`, kullaniciAdi: profil.kullaniciAdi, eposta: user.email, foto: await smallFoto(profil.foto), tanitim: d.t.trim().slice(0, 1000), neden: d.n.trim().slice(0, 2000), durum: 'beklemede', olusturuldu: S.serverTimestamp() };
+    const data = { uid: user.uid, ad: `${profil.ad} ${profil.soyad}`, kullaniciAdi: profil.kullaniciAdi, eposta: user.email, foto: await smallFoto(profil.foto), durum: 'beklemede', olusturuldu: S.serverTimestamp() };
+    for (const [k, , , , max] of AC_ALL) data[k] = v(k).slice(0, max);
     await S.setDoc(S.doc(F.db, 'adayCagrilari', cid, 'basvurular', user.uid), data);
     myApp[cid] = data; delete acDraft[cid]; document.activeElement && document.activeElement.blur(); renderCagri();
   } catch (err) { btn.disabled = false; btn.classList.remove('loading'); msg(m, err.code === 'permission-denied' ? 'Başvuru yapılamadı: başvurular kapanmış ya da bu hesabın başvuru hakkı yok olabilir.' : authError(err)); }

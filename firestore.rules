@@ -414,12 +414,16 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/adayCagrilari/$(cid)).data;
       let p = profilDoc();
       return c.acik == true
-        && d.keys().hasOnly(['uid','ad','kullaniciAdi','eposta','foto','tanitim','neden','durum','olusturuldu'])
+        && d.keys().hasOnly(['uid','ad','kullaniciAdi','eposta','foto','sehir','egitim','telefon','tanitim','deneyim','liderlik','neden','hedefler','ekip','sure','link','durum','olusturuldu'])
         && d.uid == uid && d.ad == p.ad + ' ' + p.soyad && d.kullaniciAdi == p.kullaniciAdi
         && d.eposta == request.auth.token.email
         && d.foto is string && d.foto.size() < 100000
         && (d.foto.size() == 0 || d.foto.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
-        && str(d.tanitim, 10, 1000) && str(d.neden, 10, 2000)
+        && str(d.sehir, 2, 60) && str(d.egitim, 2, 200) && str(d.telefon, 0, 20)
+        && str(d.tanitim, 10, 1000) && str(d.deneyim, 10, 1500) && str(d.liderlik, 0, 1500)
+        && str(d.neden, 10, 2000) && str(d.hedefler, 10, 2000) && str(d.ekip, 0, 1000)
+        && d.sure in ['5','5-10','10-20','20+']
+        && str(d.link, 0, 300) && (d.link.size() == 0 || d.link.matches('^https://[^\\s"<>]+$'))
         && d.durum == 'beklemede' && d.olusturuldu == request.time
         && (c.kimler == 'herkes'
             || (exists(/databases/$(database)/documents/basvurular/$(request.auth.uid))

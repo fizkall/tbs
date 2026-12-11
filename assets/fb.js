@@ -78,7 +78,7 @@ export function authError(e) {
 export async function mfaGuard(F, promise) {
   try { return await promise; }
   catch (e) {
-    if (e && e.code === 'auth/multi-factor-auth-required') { const m = await import('./mfa.js?v=202612111411'); return m.solveMfa(F, e); }
+    if (e && e.code === 'auth/multi-factor-auth-required') { const m = await import('./mfa.js?v=202612111740'); return m.solveMfa(F, e); }
     throw e;
   }
 }

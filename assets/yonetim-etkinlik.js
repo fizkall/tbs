@@ -1,6 +1,6 @@
 /* TBS Yönetim — Etkinlikler: oluştur/düzenle, kayıtlar, QR yoklama, yoklama kodu, CSV, sertifika üretimi */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111411';
-import { qrDataUrl } from './qr.js?v=202612111411';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612111740';
+import { qrDataUrl } from './qr.js?v=202612111740';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
