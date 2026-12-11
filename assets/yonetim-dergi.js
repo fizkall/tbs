@@ -1,5 +1,5 @@
 /* TBS Yönetim — Dergi sekmesi ve İstatistik sekmesi */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110526';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110542';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,7 +153,18 @@ export function initIst(F, toast, authError) {
         secimler.push({ baslik: s.baslik, durum: s.durum, secmen, kat: kat || 0, tip: s.secmen, t: s.olusturuldu?.toMillis?.() || 0 });
       }
       secimler.sort((a, b) => b.t - a.t);
-      data = { bas, profil: pq.size, tem: tq.docs.map(d => d.data()), secimler, haber, blog, dergi, yorum, gorus, at: new Date() };
+      const etk = [];
+      try {
+        const eq = await S.getDocs(S.collection(F.db, 'etkinlikler'));
+        for (const d of eq.docs) {
+          const e = d.data(); let regs = [];
+          try { regs = (await S.getDocs(S.collection(F.db, 'etkinlikler', d.id, 'kayitlar'))).docs.map(x => x.data()); } catch (x) {}
+          const k = regs.filter(r => r.durum === 'kayitli').length;
+          etk.push({ baslik: e.baslik, tur: e.tur, t: e.baslangic?.toMillis?.() || 0, kont: e.kontenjan || 0, k, y: regs.filter(r => r.durum === 'yedek').length, g: regs.filter(r => r.katildi).length, c: regs.filter(r => r.sertifikaKod).length });
+        }
+        etk.sort((a, b) => b.t - a.t);
+      } catch (x) {}
+      data = { etk, bas, profil: pq.size, tem: tq.docs.map(d => d.data()), secimler, haber, blog, dergi, yorum, gorus, at: new Date() };
       draw();
     } catch (err) { $('#istBody').innerHTML = `<p class="hint">${esc(authError(err))}</p>`; }
     loading = false; $('#istYenile').disabled = false;
@@ -198,6 +209,9 @@ export function initIst(F, toast, authError) {
         <div class="ist-card wide"><h3>Seçimlere katılım</h3>${data.secimler.length ? `<div class="tbl-wrap"><table class="ist-tbl"><thead><tr><th>Seçim</th><th>Durum</th><th>Seçmen</th><th>Oy kullanan</th><th>Katılım</th></tr></thead><tbody>
           ${data.secimler.map(s => `<tr><td><b>${esc(s.baslik)}</b><br><small class="hint">${TIP[s.tip] || ''}</small></td><td>${s.durum === 'acik' ? 'Oylama açık' : 'Bitti'}</td><td class="n">${s.secmen ?? '—'}</td><td class="n">${s.kat}</td><td class="n">${s.secmen ? '%' + pct(s.kat, s.secmen) : '—'}</td></tr>`).join('')}
           </tbody></table></div>` : '<p class="hint">Henüz oylaması başlamış bir seçim yok.</p>'}</div>
+        <div class="ist-card wide"><h3>Etkinlikler · ${data.etk.length} etkinlik · ${data.etk.reduce((t, e) => t + e.g, 0)} katılım</h3>${data.etk.length ? `<div class="tbl-wrap"><table class="ist-tbl"><thead><tr><th>Etkinlik</th><th>Tarih</th><th>Kayıt</th><th>Yedek</th><th>Katılan</th><th>Katılım</th><th>Sertifika</th></tr></thead><tbody>
+          ${data.etk.map(e => `<tr><td><b>${esc(e.baslik)}</b><br><small class="hint">${{ webinar: 'Webinar', yuzyuze: 'Yüz yüze', hibrit: 'Hibrit' }[e.tur] || ''}</small></td><td>${e.t ? new Date(e.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</td><td class="n">${e.k}${e.kont ? '/' + e.kont : ''}</td><td class="n">${e.y}</td><td class="n">${e.g}</td><td class="n">${e.k ? '%' + pct(e.g, e.k) : '—'}</td><td class="n">${e.c}</td></tr>`).join('')}
+          </tbody></table></div>` : '<p class="hint">Henüz etkinlik yok.</p>'}</div>
         <div class="ist-card wide"><h3>İçerik ve etkileşim</h3><div class="ist-kpis" style="margin:0">${kpi(data.haber ?? '—', 'Haber')}${kpi(data.blog ?? '—', 'Blog yazısı')}${kpi(data.dergi ?? '—', 'Dergi sayısı')}${kpi(data.yorum ?? '—', 'Yorum')}${kpi(data.gorus ?? '—', 'Görüş / öneri')}</div></div>
       </div>`;
     $('#istTime').textContent = 'Son güncelleme: ' + data.at.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });

@@ -3,8 +3,8 @@
    secimler/{id}/katilim/{uid}  → bu hesap oy kullandı mı (içinde aday YOK)
    secimler/{id}/sayim/toplam   → { toplam, oylar: { a0: n, a1: n, … } }
    Oy = tek batch: katilim oluştur + sayımda bir adayı 1 artır (kurallar ikisini birlikte zorunlu kılar) */
-import { authError } from './fb.js?v=202612110526';
-import { startAuth, isVerified } from './auth-ui.js?v=202612110526';
+import { authError } from './fb.js?v=202612110542';
+import { startAuth, isVerified } from './auth-ui.js?v=202612110542';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +31,7 @@ function adayPanel(u) {
     if (box.dataset.key === key) return; // düzenleme sürerken paneli boşuna yenileme
     box.dataset.key = key;
     box.innerHTML = list.map(x => `<section class="ap" id="ap-${esc(x.id)}"></section>`).join('');
-    const m = list.length ? await import('./vaat.js?v=202612110526') : null;
+    const m = list.length ? await import('./vaat.js?v=202612110542') : null;
     for (const x of list) m.mountEditor(F, u, x, box.querySelector('#ap-' + CSS.escape(x.id)));
   }, () => {});
 }
@@ -108,7 +108,7 @@ function render() {
 
 $('#elList').addEventListener('click', e => {
   const more = e.target.closest('.cand-more');
-  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612110526').then(m => m.showVaat(F, more.dataset.el, a)); return; }
+  if (more) { const st = state[more.dataset.el], a = st && st.secim.adaylar.find(x => x.id === more.dataset.c); if (a) import('./vaat.js?v=202612110542').then(m => m.showVaat(F, more.dataset.el, a)); return; }
   const c = e.target.closest('.cand'); if (c && !c.disabled) { state[c.dataset.el].sel = c.dataset.c; render(); return; }
   const v = e.target.closest('.js-vote'); if (v) openConfirm(v.dataset.el);
 });

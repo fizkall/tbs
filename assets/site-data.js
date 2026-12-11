@@ -1,5 +1,5 @@
 /* TBS — herkese açık dinamik içerik: temsilcilik haritası + Bizden Haberler */
-import { fb, ready } from './fb.js?v=202612110526';
+import { fb, ready } from './fb.js?v=202612110542';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,7 +41,7 @@ function personCard(t) {
 async function initHarita() {
   const el = $('#tbsMap'); if (!el) return;
   const panel = $('#hPanel');
-  const H = await import('./harita.js?v=202612110526');
+  const H = await import('./harita.js?v=202612110542');
   const { createMap, ulkeAd, bolgeOf } = H; repBadge = H.repBadge; flagUrl = H.flagUrl;
   let list = [];
   const ctl = await createMap(el, {
@@ -121,7 +121,7 @@ function openNews(n) {
     ${links.length ? `<div class="nm-links">${links.map(l => `<a class="btn-line" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.ad || new URL(l.url).hostname)} ↗</a>`).join('')}</div>` : ''}
     <button type="button" class="nm-share btn-line" data-id="${esc(n.id)}">Bağlantıyı kopyala</button>
     <section class="cm-wrap" id="nmCm" aria-label="Yorumlar"></section></div></article>`;
-  import('./yorum.js?v=202612110526').then(mod => mod.mountComments(m.querySelector('#nmCm'), 'haber', n.id)).catch(() => {});
+  import('./yorum.js?v=202612110542').then(mod => mod.mountComments(m.querySelector('#nmCm'), 'haber', n.id)).catch(() => {});
   m.querySelector('.nm-share').onclick = async e => {
     const url = new URL('haberler#' + n.id, location.href).href;
     try { await navigator.clipboard.writeText(url); e.target.textContent = 'Kopyalandı ✓'; } catch (err) { e.target.textContent = url; }
@@ -160,5 +160,21 @@ async function initHaberler() {
   if (/\/haberler(\.html)?$/.test(location.pathname)) { fromHash(); window.addEventListener('hashchange', fromHash); }
 }
 
+async function initEtkHome() {
+  const box = $('#evHome'); if (!box) return;
+  const F = await getF().catch(() => null); if (!F) return;
+  try {
+    const snap = await F.F.getDocs(F.F.query(F.F.collection(F.db, 'etkinlikler'), F.F.where('yayinda', '==', true)));
+    const now = Date.now(), list = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(e => e.bitis && e.bitis.toDate && e.bitis.toDate().getTime() > now)
+      .sort((a, b) => a.baslangic.toDate() - b.baslangic.toDate()).slice(0, 3);
+    if (!list.length) return;
+    const TUR = { webinar: 'Webinar', yuzyuze: 'Yüz yüze', hibrit: 'Hibrit' };
+    box.innerHTML = `<div class="eh-top reveal in"><div><span class="eyebrow">Etkinlikler</span><h2>Yaklaşan etkinlikler<span class="dot">.</span></h2></div><a class="btn-line" href="etkinlikler">Tüm etkinlikler →</a></div>
+      <div class="eh-list">${list.map(e => { const d = e.baslangic.toDate(); return `<a class="eh" href="etkinlikler#${esc(e.id)}"><div><b class="d">${d.getDate()}</b><small class="m">${esc(d.toLocaleDateString('tr-TR', { month: 'short' }).replace('.', ''))}</small></div><div><strong>${esc(e.baslik)}</strong><span>${TUR[e.tur] || ''} · ${d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}${e.tur !== 'webinar' && e.yer ? ' · ' + esc(e.yer) : ''}</span></div></a>`; }).join('')}</div>`;
+    box.hidden = false;
+  } catch (e) {}
+}
+
 initHaberler();
+initEtkHome();
 initHarita().catch(e => { const p = $('#hPanel'); if (p) p.innerHTML = '<p>Harita yüklenemedi.</p>'; });

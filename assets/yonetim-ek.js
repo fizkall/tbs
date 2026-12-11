@@ -1,6 +1,6 @@
 /* TBS Yönetim — Blog, Sertifikalar, Görüşler, Yöneticiler sekmeleri */
-import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110526';
-import { qrDataUrl } from './qr.js?v=202612110526';
+import { shrinkImage, armDelete } from './yonetim-icerik.js?v=202612110542';
+import { qrDataUrl } from './qr.js?v=202612110542';
 
 const $ = (s, r = document) => r.querySelector(s);
 const safeImg = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) ? s : '';
@@ -26,7 +26,8 @@ export function initEk(F, toast, authError) {
   initSecim(F, toast, authError);
   initPrf(F, toast, authError);
   initYrm(F, toast, authError);
-  import('./yonetim-dergi.js?v=202612110526').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
+  import('./yonetim-dergi.js?v=202612110542').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
+  import('./yonetim-etkinlik.js?v=202612110542').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
 }
 
 /* =============== BLOG =============== */

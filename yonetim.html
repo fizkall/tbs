@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="assets/style.css?v=202612110526">
+<link rel="stylesheet" href="assets/style.css?v=202612110542">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 .site-status{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:#fff;padding:16px 20px;margin-bottom:26px;border-left:6px solid #1d9b55}
@@ -261,6 +261,28 @@ body.drawer-open{overflow:hidden}
 .ist-tbl td.n{font-variant-numeric:tabular-nums;font-weight:700}
 .ist-more{margin-top:8px}
 </style>
+<style>
+.etk-ctrl{margin-top:18px}
+.etk-kod{margin-top:14px;padding:16px 18px;background:var(--g3);border-left:5px solid var(--navy)}
+.etk-kod .big{font-family:ui-monospace,Menlo,monospace;font-size:2.2rem;font-weight:900;letter-spacing:.24em}
+.etk-kod .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+#eKayit td small{display:block;color:var(--muted)}
+#eKayit .pill{font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;background:var(--g2)}
+#eKayit .pill.yedek{background:#fff3d6;color:#8a5a00}#eKayit .pill.kayitli{background:#e6eeff;color:#1d4aa8}
+#eKayit input[type=checkbox]{width:20px;height:20px;accent-color:#1d9b55;appearance:auto;-webkit-appearance:checkbox;position:static;opacity:1}
+#eKayit code{font-weight:800;letter-spacing:.08em}
+.qr-modal{position:fixed;inset:0;z-index:400;background:rgba(10,14,24,.86);display:grid;place-items:center;padding:14px}
+.qr-modal[hidden]{display:none}
+.qr-box{background:#fff;width:100%;max-width:440px;padding:18px}
+.qr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.qr-top button{font-size:1.8rem;line-height:1}
+.qr-vid{position:relative;background:#000;aspect-ratio:1/1;overflow:hidden}
+.qr-vid video{width:100%;height:100%;object-fit:cover}
+.qr-frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.qr-res{margin-top:12px;padding:14px;font-weight:800;text-align:center;background:var(--g3);min-height:54px}
+.qr-res.ok{background:#1d9b55;color:#fff}.qr-res.warn{background:#ffcf4a}.qr-res.bad{background:var(--red);color:#fff}
+.qr-man{display:flex;gap:8px;margin-top:10px}.qr-man input{flex:1;min-width:0;padding:10px;border:2px solid var(--g2);font:inherit;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.qr-man button{padding:0 14px;background:var(--navy);color:#fff;font-weight:800;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase}
+</style>
 </head>
 <body class="adm">
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -290,7 +312,7 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
   </div>
   <span class="eyebrow">Yönetim paneli</span>
-  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="istatistik">İstatistik</button><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="dergi">Dergi</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yorumlar">Yorumlar</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="istatistik">İstatistik</button><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="dergi">Dergi</button><button type="button" role="tab" data-tab="etkinlikler">Etkinlikler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yorumlar">Yorumlar</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
   <div id="tabBasvuru">
   <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
@@ -492,6 +514,54 @@ body.drawer-open{overflow:hidden}
    <div class="ist-bar"><label>Kapsam <select id="istKapsam"><option value="hepsi">Tüm başvurular</option><option value="kabul">Yalnızca kabul edilen üyeler</option></select></label><button type="button" class="adm-btn" id="istYenile">Yenile</button><span class="hint" id="istTime"></span></div>
    <div id="istBody"><p class="hint">Yükleniyor…</p></div>
   </div>
+
+  <div id="tabEtk" hidden>
+   <h1 class="adm-h1">Etkinlikler<span class="dot">.</span></h1>
+   <p class="adm-sub">Etkinlik ve webinar oluştur. Üyeler /etkinlikler sayfasından profilleriyle kayıt olur ve QR bilet alır. Kontenjan dolunca yeni kayıtlar yedek listeye düşer. Yoklamayı kapıda QR okutarak ya da webinarda söyleyeceğin yoklama koduyla al. Etkinlik bitince katılanlara tek tuşla sertifika üretilir; sertifikalar katılımcının sayfasına ve /dogrula'ya düşer.</p>
+   <div class="ed-grid news">
+    <div>
+    <form class="ed-form" id="etkForm" novalidate>
+     <div class="ed-head"><b id="etkFormTitle">Yeni etkinlik</b><button type="button" class="link" id="eNew">+ Yeni</button></div>
+     <div class="field"><label for="eBaslik">Etkinlik adı *</label><input id="eBaslik" maxlength="140" placeholder="ör. Kara Delikler Söyleşisi"></div>
+     <div class="row2"><div class="field"><label for="eTur">Tür *</label><select id="eTur"><option value="webinar">Webinar (çevrim içi)</option><option value="yuzyuze">Yüz yüze</option><option value="hibrit">Hibrit</option></select></div>
+      <div class="field"><label for="eKatilimci">Kimler kayıt olabilir</label><select id="eKatilimci"><option value="herkes">Profili olan herkes</option><option value="uye">Yalnızca kabul edilen üyeler</option></select></div></div>
+     <div class="row2"><div class="field"><label for="eBas">Başlangıç *</label><input id="eBas" type="datetime-local"></div><div class="field"><label for="eBit">Bitiş *</label><input id="eBit" type="datetime-local"></div></div>
+     <div class="field" id="eYerW"><label for="eYer">Yer / adres</label><input id="eYer" maxlength="200" placeholder="ör. Kadıköy Halk Eğitim Merkezi, Konferans Salonu"></div>
+     <div class="field" id="eLinkW"><label for="eLink">Katılım linki <span class="opt">(Zoom, Meet, YouTube… yalnızca kayıtlılar görür)</span></label><input id="eLink" type="url" maxlength="500" placeholder="https://meet.google.com/…"></div>
+     <div class="row2"><div class="field"><label for="eKont">Kontenjan <span class="opt">(0 = sınırsız)</span></label><input id="eKont" type="number" min="0" max="100000" value="0"></div>
+      <div class="field"><label>Kayıt</label><label class="opt-item" style="margin:0"><input type="checkbox" id="eKayitAcik" checked><span>Kayıtlar açık</span></label></div></div>
+     <div class="field"><label for="eAciklama">Açıklama</label><textarea id="eAciklama" maxlength="5000" rows="6" placeholder="Etkinlikte neler olacak, kimlere uygun, katılımcıların getirmesi gerekenler…"></textarea></div>
+     <div class="field"><label for="eKonusmaci">Konuşmacılar <span class="opt">(her satıra: Ad Soyad — unvan)</span></label><textarea id="eKonusmaci" rows="3" placeholder="Doç. Dr. Ayşe Yılmaz — Boğaziçi Üniversitesi Fizik Bölümü"></textarea></div>
+     <div class="ph-row"><div class="ph-prev wide" id="eKapakPrev"><span>Kapak görseli yok</span></div><div><label class="up-btn">Görsel yükle<input type="file" id="eKapak" accept="image/*" hidden></label><button type="button" class="link" id="eKapakDel" hidden>Kaldır</button><p class="hint">Yatay görsel önerilir.</p></div></div>
+     <div class="row2"><div class="field"><label>Sertifika</label><label class="opt-item" style="margin:0"><input type="checkbox" id="eSert" checked><span>Katılanlara sertifika verilecek</span></label></div>
+      <div class="field"><label for="eSertBaslik">Sertifika metni</label><input id="eSertBaslik" maxlength="160" placeholder="Katılım Sertifikası"></div></div>
+     <div class="field"><label>Durum</label><label class="opt-item" style="margin:0"><input type="checkbox" id="eYayinda" checked><span>Sitede yayında</span></label></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="eSave">Kaydet</button><a class="link" id="eView" target="_blank" hidden>Sitede gör ↗</a><button type="button" class="del" id="eDel" hidden>Sil</button></div>
+    </form>
+    <div class="ed-form etk-ctrl" id="eCtrl" hidden>
+     <div class="ed-head"><b>Kayıtlar ve yoklama</b><span class="hint" id="eSay"></span></div>
+     <div class="sc-btns">
+      <button type="button" class="adm-btn red" id="eQr">QR ile yoklama</button>
+      <button type="button" class="adm-btn" id="eKodBtn">Yoklama kodu</button>
+      <button type="button" class="adm-btn" id="eSertUret">Sertifikaları üret</button>
+      <button type="button" class="adm-btn" id="eCsv">CSV indir</button>
+      <button type="button" class="adm-btn" id="eMail">E-postaları kopyala</button>
+     </div>
+     <div id="eKodBox" class="etk-kod" hidden></div>
+     <div class="filters" style="margin-top:14px"><input id="eQ" type="search" placeholder="İsim, e-posta, bilet ara…" aria-label="Kayıt ara"><select id="eF" aria-label="Filtre"><option value="">Tümü</option><option value="kayitli">Kayıtlı</option><option value="yedek">Yedek</option><option value="katildi">Katılan</option><option value="gelmedi">Gelmeyen</option></select></div>
+     <div class="tbl-wrap"><table class="list sm"><thead><tr><th>Katılımcı</th><th>Durum</th><th>Katıldı</th><th>Bilet</th><th></th></tr></thead><tbody id="eKayit"><tr><td colspan="5" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+    </div>
+    </div>
+    <div class="tbl-wrap"><table class="list sm"><thead><tr><th>Tarih</th><th>Etkinlik</th><th>Kayıt</th><th>Durum</th></tr></thead><tbody id="etkList"><tr><td colspan="4" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+   </div>
+   <div class="qr-modal" id="eScan" hidden><div class="qr-box">
+    <div class="qr-top"><b>QR ile yoklama</b><button type="button" id="eScanX" aria-label="Kapat">×</button></div>
+    <div class="qr-vid"><video id="eVid" playsinline muted></video><div class="qr-frame"></div></div>
+    <div class="qr-res" id="eScanRes" role="status">Bileti kameraya göster.</div>
+    <form class="qr-man" id="eScanMan"><input id="eScanCode" maxlength="8" placeholder="ya da bilet kodunu yaz" autocomplete="off" autocapitalize="characters"><button type="submit">Onayla</button></form>
+    <p class="hint" id="eScanCount"></p>
+   </div></div>
+  </div>
   <div id="tabYon" hidden>
    <h1 class="adm-h1">Yöneticiler<span class="dot">.</span></h1>
    <p class="adm-sub">Buraya eklenen kişiler yönetim paneline tam erişir: başvurular, içerik, sertifikalar ve bakım modu dahil. Yönetici ekleyip çıkarma yetkisi yalnızca ana yetkililerdedir. Eklenen kişi aynı e-postayla Google ile ya da doğrulanmış e-posta/şifre ile giriş yapmalıdır.</p>
@@ -523,8 +593,8 @@ body.drawer-open{overflow:hidden}
 <div id="confirm" hidden role="alertdialog" aria-labelledby="cT"><div class="cbox"><h3 id="cT">Başvuru silinsin mi?</h3><p><b id="cName"></b> adlı kişinin başvurusu kalıcı olarak silinecek (KVKK silme talebi). Onaylamak için <b>SİL</b> yaz.</p><input id="cInput" autocomplete="off" aria-label="Onay"><div class="row"><button type="button" id="cCancel">Vazgeç</button><button type="button" id="cOk">Kalıcı olarak sil</button></div></div></div>
 <div id="admToast" role="status"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-<script src="assets/iller.js?v=202612110526"></script>
-<script src="assets/firebase-config.js?v=202612110526"></script>
+<script src="assets/iller.js?v=202612110542"></script>
+<script src="assets/firebase-config.js?v=202612110542"></script>
 <script>setTimeout(function(){var l=document.getElementById('admLoading');if(l&&!l.hidden){l.innerHTML='<p style="text-align:center;color:#c01a20;font-weight:700">Sayfa yüklenemedi.</p><p style="text-align:center;color:#5d6475;font-size:.9rem">Sayfayı Ctrl+Shift+R ile yenile. Brave kullanıyorsan adres çubuğundaki aslan simgesinden bu site için Shields’ı kapat.</p>';}},25000);</script>
-<script type="module" src="assets/yonetim.js?v=202612110526"></script>
+<script type="module" src="assets/yonetim.js?v=202612110542"></script>
 </body></html>

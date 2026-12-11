@@ -428,6 +428,103 @@ service cloud.firestore {
       }
     }
 
+    // Etkinlikler / webinarlar: kayıt (kontenjan + yedek liste), QR bilet, yoklama, sertifika
+    function etkDoc(id) { return get(/databases/$(database)/documents/etkinlikler/$(id)).data; }
+    function validEtk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['baslik','aciklama','tur','yer','baslangic','bitis','kontenjan','katilimci','kayitAcik','yayinda','kapak','konusmacilar','sertifika','sertifikaBaslik','olusturan','olusturuldu','guncellendi'])
+        && str(d.baslik, 3, 140) && str(d.aciklama, 0, 5000) && str(d.yer, 0, 200)
+        && d.tur in ['yuzyuze','webinar','hibrit']
+        && d.baslangic is timestamp && d.bitis is timestamp && d.bitis >= d.baslangic
+        && d.kontenjan is int && d.kontenjan >= 0 && d.kontenjan <= 100000
+        && d.katilimci in ['herkes','uye'] && d.kayitAcik is bool && d.yayinda is bool
+        && d.kapak is string && d.kapak.size() < 450000
+        && (d.kapak.size() == 0 || d.kapak.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'))
+        && d.konusmacilar is list && d.konusmacilar.size() <= 12
+        && d.sertifika is bool && str(d.sertifikaBaslik, 0, 160);
+    }
+    function kayitHakki(id) {
+      let e = etkDoc(id);
+      return verified() && e.yayinda == true && e.kayitAcik == true && request.time < e.bitis
+        && exists(/databases/$(database)/documents/profiller/$(request.auth.uid))
+        && (e.katilimci == 'herkes'
+            || (exists(/databases/$(database)/documents/basvurular/$(request.auth.uid))
+                && get(/databases/$(database)/documents/basvurular/$(request.auth.uid)).data.durum == 'kabul'));
+    }
+    function validKayit(id, uid) {
+      let d = request.resource.data;
+      let p = profilDoc();
+      let e = etkDoc(id);
+      let sb = get(/databases/$(database)/documents/etkinlikler/$(id)/sayac/kayit).data.n;
+      let sa = getAfter(/databases/$(database)/documents/etkinlikler/$(id)/sayac/kayit).data.n;
+      return d.keys().hasOnly(['uid','ad','kullaniciAdi','eposta','durum','bilet','katildi','olusturuldu'])
+        && d.uid == uid && d.ad == p.ad + ' ' + p.soyad && d.kullaniciAdi == p.kullaniciAdi
+        && d.eposta == request.auth.token.email
+        && d.bilet is string && d.bilet.matches('^[A-Z2-9]{8}$')
+        && d.katildi == false && d.olusturuldu == request.time
+        && ((d.durum == 'kayitli' && sa == sb + 1 && (e.kontenjan == 0 || sa <= e.kontenjan))
+            || (d.durum == 'yedek' && e.kontenjan > 0 && sb >= e.kontenjan && sa == sb));
+    }
+    function kodlaYoklama(id) {
+      let e = etkDoc(id);
+      let y = get(/databases/$(database)/documents/etkinlikler/$(id)/gizli/yoklama).data;
+      let n = request.resource.data;
+      return resource.data.durum == 'kayitli' && resource.data.katildi == false
+        && n.diff(resource.data).affectedKeys().hasOnly(['katildi','katilimZamani','yontem','yoklamaKodu'])
+        && n.katildi == true && n.katilimZamani == request.time && n.yontem == 'kod'
+        && y.aktif == true && n.yoklamaKodu == y.kod
+        && request.time > e.baslangic - duration.value(1, 'h')
+        && request.time < e.bitis + duration.value(2, 'd');
+    }
+    match /etkinlikler/{id} {
+      allow read: if resource.data.yayinda == true || isAdmin();
+      allow create, update: if isAdmin() && validEtk();
+      allow delete: if isAdmin();
+
+      match /sayac/{doc} {
+        allow read: if true;
+        allow create: if isAdmin() && doc == 'kayit'
+          && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int;
+        allow update: if doc == 'kayit' && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n is int && (
+          isAdmin()
+          || (signedIn()
+              && request.resource.data.n == resource.data.n + 1
+              && !exists(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid))
+              && existsAfter(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid))
+              && getAfter(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid)).data.durum == 'kayitli')
+          || (signedIn()
+              && request.resource.data.n == resource.data.n - 1
+              && exists(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid))
+              && get(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid)).data.durum == 'kayitli'
+              && !existsAfter(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid))));
+        allow delete: if isAdmin();
+      }
+      match /kayitlar/{uid} {
+        allow get: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow list: if isAdmin();
+        allow create: if signedIn() && request.auth.uid == uid && kayitHakki(id) && validKayit(id, uid);
+        allow update: if isAdmin() || (signedIn() && request.auth.uid == uid && kodlaYoklama(id));
+        allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid
+          && resource.data.katildi == false && request.time < etkDoc(id).baslangic
+          && (resource.data.durum == 'yedek'
+              || getAfter(/databases/$(database)/documents/etkinlikler/$(id)/sayac/kayit).data.n
+                 == get(/databases/$(database)/documents/etkinlikler/$(id)/sayac/kayit).data.n - 1));
+      }
+      match /gizli/{doc} {
+        allow read: if isAdmin() || (doc == 'baglanti' && signedIn()
+          && exists(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid))
+          && get(/databases/$(database)/documents/etkinlikler/$(id)/kayitlar/$(request.auth.uid)).data.durum == 'kayitli');
+        allow create, update: if isAdmin() && (
+          (doc == 'baglanti' && request.resource.data.keys().hasOnly(['link'])
+            && str(request.resource.data.link, 0, 500)
+            && (request.resource.data.link.size() == 0 || request.resource.data.link.matches('^https://[^\\s"<>]+$')))
+          || (doc == 'yoklama' && request.resource.data.keys().hasOnly(['kod','aktif'])
+            && request.resource.data.kod is string && request.resource.data.kod.matches('^[A-Z2-9]{6}$')
+            && request.resource.data.aktif is bool));
+        allow delete: if isAdmin();
+      }
+    }
+
     match /yoneticiler/{email} {
       allow get: if signedIn() && (request.auth.token.email == email || isAdmin());
       allow list: if isAdmin();
