@@ -15,7 +15,7 @@ const toast = t => { const el = $('#admToast'); el.textContent = t; el.classList
 let F, unsub = null, rows = [], openId = null, contentInit = false;
 
 /* ---------- sekmeler ---------- */
-const TABS = { istatistik: 'tabIst', basvurular: 'tabBasvuru', dergi: 'tabDergi', etkinlikler: 'tabEtk', temsilcilikler: 'tabTem', haberler: 'tabHaber', sertifikalar: 'tabSert', gorusler: 'tabGorus', secimler: 'tabSecim', profiller: 'tabPrf', yorumlar: 'tabYrm', yoneticiler: 'tabYon' };
+const TABS = { istatistik: 'tabIst', basvurular: 'tabBasvuru', kartlar: 'tabKart', dergi: 'tabDergi', etkinlikler: 'tabEtk', temsilcilikler: 'tabTem', haberler: 'tabHaber', sertifikalar: 'tabSert', gorusler: 'tabGorus', secimler: 'tabSecim', profiller: 'tabPrf', yorumlar: 'tabYrm', yoneticiler: 'tabYon' };
 function setKind(kind) {
   $$('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
   $('#kindHaber').hidden = kind !== 'haber'; $('#kindBlog').hidden = kind !== 'blog';

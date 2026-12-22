@@ -568,6 +568,23 @@ service cloud.firestore {
       }
     }
 
+    // Üye kartları: yönetim verir; kod (belge kimliği) ile herkes doğrulayabilir; kart sahibi kendi kartını listeler
+    function validKart(kod) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['kod','uid','ad','no','tur','gecerli','verildi','olusturan','guncellendi'])
+        && kod.matches('^[A-Z2-9]{10}$') && d.kod == kod
+        && str(d.uid, 1, 128) && str(d.ad, 2, 60)
+        && d.no is int && d.no >= 1 && d.no <= 99999
+        && d.tur in ['uye','kidemli','yonetim'] && d.gecerli is bool
+        && d.verildi is timestamp;
+    }
+    match /kartlar/{kod} {
+      allow get: if true;
+      allow list: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if isAdmin() && validKart(kod);
+      allow delete: if isAdmin();
+    }
+
     match /yoneticiler/{email} {
       allow get: if signedIn() && (request.auth.token.email == email || isAdmin());
       allow list: if isAdmin();

@@ -306,6 +306,13 @@ body.drawer-open{overflow:hidden}
 .ac-pill.beklemede{background:#fff3d6;color:#8a5a00}.ac-pill.onaylandi{background:#e3f6ec;color:#11703d}.ac-pill.reddedildi{background:#fde9e9;color:var(--red-d)}
 @media(max-width:640px){.ac-app{grid-template-columns:44px 1fr}.ac-app img,.ac-app .av{width:44px;height:44px}.ac-app .acts{grid-column:1/-1;flex-direction:row;justify-content:flex-end}}
 </style>
+<style>
+.kf-prev{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+.kf-prev canvas{width:100%;height:auto;border-radius:10px;box-shadow:0 10px 24px -14px rgba(18,23,38,.6)}
+.kf-pill{display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--g2)}
+.kf-pill.uye{background:#fff;color:#121212}.kf-pill.kidemli{background:#e3ad2e;color:#2c1f06;border-color:#c58a10}.kf-pill.yonetim{background:#111;color:#fff;border-color:#111}
+#kfList td small{display:block;color:var(--muted)}#kfList .acts{white-space:nowrap;text-align:right}#kfList .acts button{margin-left:8px}
+</style>
 </head>
 <body class="adm">
 <a class="skip" href="#main">İçeriğe geç</a>
@@ -335,7 +342,7 @@ body.drawer-open{overflow:hidden}
    <button type="button" class="ss-btn" id="ssToggle">Siteyi bakıma al</button>
   </div>
   <span class="eyebrow">Yönetim paneli</span>
-  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="istatistik">İstatistik</button><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="dergi">Dergi</button><button type="button" role="tab" data-tab="etkinlikler">Etkinlikler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yorumlar">Yorumlar</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
+  <div class="adm-tabs" role="tablist"><button type="button" role="tab" data-tab="istatistik">İstatistik</button><button type="button" role="tab" data-tab="basvurular">Başvurular</button><button type="button" role="tab" data-tab="kartlar">Üye kartları</button><button type="button" role="tab" data-tab="temsilcilikler">Temsilcilikler</button><button type="button" role="tab" data-tab="haberler">Gönderiler</button><button type="button" role="tab" data-tab="dergi">Dergi</button><button type="button" role="tab" data-tab="etkinlikler">Etkinlikler</button><button type="button" role="tab" data-tab="sertifikalar">Sertifikalar</button><button type="button" role="tab" data-tab="gorusler">Görüşler<span class="tab-badge" id="grBadge"></span></button><button type="button" role="tab" data-tab="secimler">Seçimler</button><button type="button" role="tab" data-tab="profiller">Profiller</button><button type="button" role="tab" data-tab="yorumlar">Yorumlar</button><button type="button" role="tab" data-tab="yoneticiler">Yöneticiler</button></div>
   <div id="tabBasvuru">
   <h1 class="adm-h1">Başvurular<span class="dot">.</span></h1>
   <div class="stats">
@@ -603,6 +610,29 @@ body.drawer-open{overflow:hidden}
     <form class="qr-man" id="eScanMan"><input id="eScanCode" maxlength="8" placeholder="ya da bilet kodunu yaz" autocomplete="off" autocapitalize="characters"><button type="submit">Onayla</button></form>
     <p class="hint" id="eScanCount"></p>
    </div></div>
+  </div>
+  <div id="tabKart" hidden>
+   <h1 class="adm-h1">Üye kartları<span class="dot">.</span></h1>
+   <p class="adm-sub">Üyelere kişisel kart ver. <b>Beyaz</b> normal üyeler, <b>altın</b> kıdemliler, <b>siyah</b> kurucular ve üst yönetim için. Kart sahibi kartını /kart sayfasında görür ve indirir; anlaşmalı kurumlar arka yüzdeki karekodu okutarak kartın geçerli olduğunu görür. İptal edilen kart doğrulamada “iptal” görünür.</p>
+   <div class="ed-grid news">
+    <form class="ed-form" id="kfForm" novalidate>
+     <div class="ed-head"><b id="kfTitle">Yeni kart</b><button type="button" class="link" id="kfNew">+ Yeni</button></div>
+     <div class="field"><label for="kfKisi">Kabul edilmiş üyelerden seç</label><select id="kfKisi"><option value="">— Seç —</option></select><p class="hint" id="kfKisiHint"></p></div>
+     <div class="field"><label for="kfUn">ya da sitedeki kullanıcı adı</label><div style="display:flex;gap:8px"><input id="kfUn" maxlength="21" placeholder="@kullaniciadi" style="flex:1"><button type="button" class="adm-btn" id="kfUnBul">Bul</button></div><p class="hint">Kurucular, yöneticiler gibi başvuru formu doldurmamış kişiler için.</p></div>
+     <div class="field"><label for="kfAd">Kartta yazacak ad soyad *</label><input id="kfAd" maxlength="60" placeholder="ör. Baran Özmen"></div>
+     <div class="row2"><div class="field"><label for="kfTur">Kart türü *</label><select id="kfTur"><option value="uye">Beyaz · Üye</option><option value="kidemli">Altın · Kıdemli</option><option value="yonetim">Siyah · Kurucu / Yönetim</option></select></div>
+      <div class="field"><label for="kfNo">Kart no *</label><input id="kfNo" type="number" min="1" max="99999"></div></div>
+     <label class="opt-item" style="margin:0 0 14px"><input type="checkbox" id="kfGecerli" checked><span>Kart geçerli</span></label>
+     <p class="hint" id="kfUid"></p>
+     <div class="kf-prev"><canvas id="kfOn" width="2022" height="1276"></canvas><canvas id="kfArka" width="2022" height="1276"></canvas></div>
+     <div class="ed-actions"><button type="submit" class="btn-slant" id="kfSave">Kartı kaydet</button><button type="button" class="del" id="kfDel" hidden>Kartı sil</button></div>
+    </form>
+    <div>
+     <div class="filters" style="margin-bottom:10px"><input id="kfQ" type="search" placeholder="Ad, no, kod ara…" aria-label="Kart ara"><select id="kfF" aria-label="Tür"><option value="">Tüm kartlar</option><option value="uye">Beyaz · Üye</option><option value="kidemli">Altın · Kıdemli</option><option value="yonetim">Siyah · Yönetim</option><option value="iptal">İptal edilenler</option></select></div>
+     <div class="sc-btns" style="margin:0 0 12px"><button type="button" class="adm-btn red" id="kfToplu">Kartı olmayan üyelere kart ver</button><button type="button" class="adm-btn" id="kfCsv">CSV indir</button></div>
+     <div class="tbl-wrap"><table class="list sm"><thead><tr><th>No</th><th>Kart sahibi</th><th>Tür</th><th>Durum</th><th></th></tr></thead><tbody id="kfList"><tr><td colspan="5" class="empty">Yükleniyor…</td></tr></tbody></table></div>
+    </div>
+   </div>
   </div>
   <div id="tabYon" hidden>
    <h1 class="adm-h1">Yöneticiler<span class="dot">.</span></h1>

@@ -27,6 +27,7 @@ export function initEk(F, toast, authError) {
   initPrf(F, toast, authError);
   initYrm(F, toast, authError);
   import('./yonetim-dergi.js?v=202612111740').then(m => { m.initDergi(F, toast, authError); m.initIst(F, toast, authError); }).catch(() => toast('Dergi/İstatistik sekmesi yüklenemedi'));
+  import('./yonetim-kart.js?v=202612111740').then(m => m.initKart(F, toast, authError)).catch(() => toast('Kart sekmesi yüklenemedi'));
   import('./yonetim-aday.js?v=202612111740').then(m => m.initAday(F, toast, authError)).catch(() => toast('Aday başvuruları yüklenemedi'));
   import('./yonetim-etkinlik.js?v=202612111740').then(m => m.initEtk(F, toast, authError)).catch(() => toast('Etkinlik sekmesi yüklenemedi'));
 }
